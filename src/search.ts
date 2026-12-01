@@ -51,7 +51,7 @@ export async function searchVault(
   return hits
 }
 
-export async function walkMarkdownFiles(dir: string, excludeDirs: string[], signal?: AbortSignal): Promise<string[]> {
+export async function walkVaultFiles(dir: string, excludeDirs: string[], ext: string, signal?: AbortSignal): Promise<string[]> {
   const files: string[] = []
   await visit(dir)
   return files
@@ -70,7 +70,7 @@ export async function walkMarkdownFiles(dir: string, excludeDirs: string[], sign
       if (entry.name.startsWith('.') || excludeDirs.includes(entry.name)) continue
       const full = path.join(directory, entry.name)
       if (entry.isDirectory()) await visit(full)
-      else if (isMarkdownFile(entry.name)) files.push(full)
+      else if (hasExtension(entry.name, ext)) files.push(full)
     }
   }
 }
@@ -112,13 +112,13 @@ async function rgMatches(base: string, excludeDirs: string[], query: string, sig
     const lineNo = event.data?.line_number
     if (file && typeof lineNo === 'number' && Number.isInteger(lineNo)) out.push({ file, line: lineNo })
   }
-  return out.filter((m) => isMarkdownFile(m.file))
+  return out.filter((m) => hasExtension(m.file, 'md'))
 }
 
 async function jsMatches(base: string, excludeDirs: string[], query: string, signal?: AbortSignal): Promise<RawMatch[]> {
   const needle = query
   const out: RawMatch[] = []
-  for (const file of await walkMarkdownFiles(base, excludeDirs, signal)) {
+  for (const file of await walkVaultFiles(base, excludeDirs, 'md', signal)) {
     const lines = (await readFile(file, { encoding: 'utf8', signal })).split(/\r?\n/)
     lines.forEach((text, i) => {
       if (includesFolded(text, needle)) out.push({ file, line: i + 1 })
@@ -127,7 +127,7 @@ async function jsMatches(base: string, excludeDirs: string[], query: string, sig
   return out
 }
 
-function isMarkdownFile(filePath: string): boolean {
+function hasExtension(filePath: string, ext: string): boolean {
   const normalized = normalizeVaultPath(filePath)
-  return process.platform === 'win32' ? normalized.toLowerCase().endsWith('.md') : normalized.endsWith('.md')
+  return process.platform === 'win32' ? normalized.toLowerCase().endsWith('.' + ext.toLowerCase()) : normalized.endsWith('.' + ext)
 }

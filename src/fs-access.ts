@@ -1,11 +1,12 @@
 import path from 'node:path'
+import { validateVaultDocument } from './vault-document.js'
 import { mkdir, readFile, writeFile, rename, stat } from 'node:fs/promises'
 import { parseFrontmatter, setFrontmatterProperty, deleteFrontmatterProperty } from './frontmatter.js'
 import { extractTags } from './tags.js'
 import { createLinkResolver, extractLinkTargets, noteTitleFromPath, sameNotePath, stripMd } from './wikilink.js'
 import { rewriteNoteLinks } from './link-update.js'
 import { renameAcrossDevices } from './rename.js'
-import { searchVault, walkMarkdownFiles, type SearchOptions } from './search.js'
+import { searchVault, walkVaultFiles, type SearchOptions } from './search.js'
 import { guardPath, normalizeVaultPath } from './vault-path.js'
 import { foldCase } from './case-fold.js'
 import type {
@@ -18,9 +19,9 @@ export class FsAccess implements VaultAccess {
   private deleteCounter = 0
   constructor(readonly vaultRoot: string, readonly excludeDirs: string[]) {}
 
-  async list(dir?: string, limit = 200): Promise<NoteRef[]> {
+  async list(dir?: string, limit = 200, ext = 'md'): Promise<NoteRef[]> {
     const base = dir ? guardPath(this.vaultRoot, dir) : this.vaultRoot
-    const files = await walkMarkdownFiles(base, this.excludeDirs)
+    const files = await walkVaultFiles(base, this.excludeDirs, ext)
     files.sort()
     return files.slice(0, limit).map((file) => ({
       path: normalizeVaultPath(path.relative(this.vaultRoot, file)),
@@ -53,7 +54,7 @@ export class FsAccess implements VaultAccess {
 
   async backlinks(notePath: string, signal?: AbortSignal): Promise<Backlink[]> {
     const targetAbs = guardPath(this.vaultRoot, notePath)
-    const files = await walkMarkdownFiles(this.vaultRoot, this.excludeDirs, signal)
+    const files = await walkVaultFiles(this.vaultRoot, this.excludeDirs, 'md', signal)
     const resolveLink = createLinkResolver(files.map((file) => path.relative(this.vaultRoot, file)))
     const targetPath = normalizeVaultPath(path.relative(this.vaultRoot, targetAbs))
     const target = stripMd(targetPath)
@@ -76,6 +77,7 @@ export class FsAccess implements VaultAccess {
 
   async write(filePath: string, content: string): Promise<WriteResult> {
     const abs = guardPath(this.vaultRoot, filePath)
+    validateVaultDocument(abs, content)
     const existed = await this.exists(abs)
     await this.atomicWrite(abs, content)
     return { path: normalizeVaultPath(path.relative(this.vaultRoot, abs)), created: !existed }
@@ -96,13 +98,13 @@ export class FsAccess implements VaultAccess {
     const toAbs = guardPath(this.vaultRoot, normalizedTo)
     const canonicalFrom = normalizeVaultPath(path.relative(this.vaultRoot, fromAbs))
     const canonicalTo = normalizeVaultPath(path.relative(this.vaultRoot, toAbs))
-    const notePaths = (await walkMarkdownFiles(this.vaultRoot, this.excludeDirs))
+    const notePaths = (await walkVaultFiles(this.vaultRoot, this.excludeDirs, 'md'))
       .map((f) => path.relative(this.vaultRoot, f))
     const resolveLink = createLinkResolver(notePaths)
     await mkdir(path.dirname(toAbs), { recursive: true })
     await renameAcrossDevices(fromAbs, toAbs)
     let linksUpdated = false
-    for (const file of await walkMarkdownFiles(this.vaultRoot, this.excludeDirs)) {
+    for (const file of await walkVaultFiles(this.vaultRoot, this.excludeDirs, 'md')) {
       const content = await readFile(file, 'utf8')
       const { content: next, changed } = rewriteNoteLinks(content, canonicalFrom, canonicalTo, resolveLink)
       if (changed) {
@@ -145,7 +147,7 @@ export class FsAccess implements VaultAccess {
 
   async listTags(opts?: { dir?: string }, signal?: AbortSignal): Promise<TagRef[]> {
     const base = opts?.dir ? guardPath(this.vaultRoot, opts.dir) : this.vaultRoot
-    const files = await walkMarkdownFiles(base, this.excludeDirs, signal)
+    const files = await walkVaultFiles(base, this.excludeDirs, 'md', signal)
     const counts = new Map<string, number>()
     for (const file of files) {
       const content = await readFile(file, { encoding: 'utf8', signal })

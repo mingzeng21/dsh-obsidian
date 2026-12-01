@@ -6,10 +6,11 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
   const unregister: Array<() => void> = []
   unregister.push(ctx.tools.register(defineTool({
     name: 'obsidian_list',
-    description: 'List notes in the Obsidian vault, optionally under a subdirectory.',
+    description: 'List vault files by extension, optionally under a subdirectory. Defaults to Markdown notes.',
     parameters: {
       dir: { type: 'string', description: 'Subdirectory relative to the vault root.' },
-      limit: { type: 'integer', description: 'Maximum notes to return (default 200).' },
+      ext: { type: 'string', description: 'File extension without the dot, e.g. md, base, or canvas (default md).' },
+      limit: { type: 'integer', description: 'Maximum files to return (default 200).' },
     },
     output: {
       schema: {
@@ -23,10 +24,10 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
         },
       },
       render: (_args: any, value: any) => value.length === 0
-        ? [{ type: 'text', text: 'No notes found.' }]
+        ? [{ type: 'text', text: 'No files found.' }]
         : [{ type: 'text', text: value.map((n: any) => `${n.path} (${n.title})`).join('\n') }],
     },
-    execute: (args) => access.list(args.dir, args.limit),
+    execute: (args) => access.list(args.dir, args.limit, args.ext),
   })))
 
   unregister.push(ctx.tools.register(defineTool({
@@ -61,7 +62,7 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
 
   unregister.push(ctx.tools.register(defineTool({
     name: 'obsidian_read',
-    description: 'Read a note by its path relative to the vault root (e.g. "Folder/Note.md").',
+    description: 'Read a Markdown note, Bases YAML, or Canvas JSON by its path relative to the vault root (e.g. "Folder/Note.md").',
     parameters: {
       path: { type: 'string', required: true, description: 'Path relative to the vault root.' },
     },
@@ -127,10 +128,10 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
 
   unregister.push(ctx.tools.register(defineTool({
     name: 'obsidian_write',
-    description: 'Create or overwrite a note at the given path. Parent directories are created as needed.',
+    description: 'Create or overwrite a Markdown note, Bases YAML (.base), or JSON Canvas (.canvas). Parent directories are created as needed.',
     parameters: {
-      path: { type: 'string', required: true, description: 'Path relative to the vault root, ending in .md.' },
-      content: { type: 'string', required: true, description: 'Full Markdown content to write.' },
+      path: { type: 'string', required: true, description: 'Path relative to the vault root, including the file extension.' },
+      content: { type: 'string', required: true, description: 'Complete file contents. For Bases, use YAML with named views. For Canvas, use JSON with nodes and edges referencing node IDs.' },
     },
     output: {
       schema: {

@@ -12,6 +12,7 @@
 
 ## 特性
 
+- **Canvas 和 Bases**：可以让 agent 把评审流程画成 `.canvas`，或创建 `.base` 表格来展示笔记的状态属性。`obsidian_write` 保存前会检查 Canvas 的节点和连线，以及 Bases 的 YAML 和视图结构。校验失败时会保留原文件。
 - **零依赖服务器** —— 直接读写 vault 文件系统，无需 Local REST API 社区插件，也无需常驻 MCP server。
 - **默认安全** —— 删除只把笔记移入 `.trash/`（可逆）、路径无法越出 vault 根目录、绝不触碰 `.obsidian/`。
 
@@ -80,12 +81,12 @@ dsh plugin --profile web remove dsh-obsidian
 
 | 工具 | 作用 |
 | --- | --- |
-| `obsidian_list` | 列出 vault 里的笔记（可按子目录过滤、限制条数） |
+| `obsidian_list` | 按扩展名列出文件（如 `{"ext":"canvas"}` 或 `{"ext":"base"}`），默认列出 Markdown 笔记。支持子目录和条数限制 |
 | `obsidian_search` | 全文检索，返回匹配行 + 上下文（大小写不敏感；Windows 识别 `.md` 大小写变体） |
-| `obsidian_read` | 读取一篇笔记（正文 + 解析后的 frontmatter） |
+| `obsidian_read` | 按路径读取 Markdown 笔记、Canvas JSON 或 Bases YAML，并返回笔记的 frontmatter（如有） |
 | `obsidian_frontmatter` | 只读笔记的 YAML 属性 |
 | `obsidian_backlinks` | 找出链接到某篇笔记的笔记（`[[wikilink]]`） |
-| `obsidian_write` | 新建或覆盖一篇笔记（父目录不存在时自动创建） |
+| `obsidian_write` | 用完整内容创建或覆盖 Markdown、Canvas 或 Bases 文件，自动创建父目录 |
 | `obsidian_append` | 向笔记末尾追加内容 |
 | `obsidian_move` | 移动/重命名笔记（纯文件系统同步更新 `[[链接]]`） |
 | `obsidian_delete` | 把笔记移入 `.trash/`（可逆，绝不永久删除） |

@@ -48,6 +48,34 @@ describe('registerTools', () => {
     expect(value).toEqual({ path: 'a.md', title: 'a', frontmatter: null, content: 'body' })
   })
 
+  it('creates, discovers and edits Canvas and Bases files through the registered tools', async () => {
+    const vault = await mkdtemp(path.join(os.tmpdir(), 'vault-'))
+    try {
+      const { ctx, registered } = fakeCtx()
+      registerTools(ctx, new FsAccess(vault, []))
+      const call = (name: string, args: object) => registered.find(tool => tool.name === name).execute(args)
+      const node = { type: 'text', text: '会议', x: 0, y: 0, width: 200, height: 100 }
+      const nodes = [{ ...node, id: 'a' }, { ...node, id: 'b', x: 240 }]
+      const edge = { id: 'edge', fromNode: 'a', toNode: 'b' }
+      const canvas = JSON.stringify({ nodes, edges: [edge] })
+      const base = 'views:\n  - type: table\n    name: Projects\n'
+      for (const [ext, content] of [['canvas', canvas], ['base', base]]) {
+        const path = `Projects/overview.${ext}`
+        expect(await call('obsidian_write', { path, content })).toEqual({ path, created: true })
+        expect(await call('obsidian_list', { dir: 'Projects', ext })).toMatchObject([{ path }])
+        const invalid = ext === 'canvas' ? JSON.stringify({ nodes, edges: [{ ...edge, toNode: 'absent' }] }) : 'views: {}'
+        await expect(call('obsidian_write', { path, content: invalid })).rejects.toThrow()
+        expect(await call('obsidian_read', { path })).toMatchObject({ content })
+        const updated = content.replace(ext === 'canvas' ? '会议' : 'Projects', 'Updated')
+        expect(await call('obsidian_write', { path, content: updated })).toEqual({ path, created: false })
+        expect(await call('obsidian_read', { path })).toMatchObject({ content: updated })
+      }
+      expect(await call('obsidian_list', {})).toEqual([])
+    } finally {
+      await rm(vault, { recursive: true, force: true })
+    }
+  })
+
   it.each([
     { name: 'obsidian_backlinks', args: { path: 'a.md' } },
     { name: 'obsidian_search', args: { query: 'body' } },

@@ -12,6 +12,7 @@ Once `dsh-obsidian` is installed, your `dsh` agent can read and write a local Ob
 
 ## Features
 
+- **Canvas and Bases**: Ask your agent to draw a review workflow in a `.canvas` file or create a `.base` table of notes and their status properties. Before saving, `obsidian_write` checks Canvas nodes and edges, or the YAML and view structure of a Base. A failed check preserves the original file.
 - **Zero server** — reads/writes the vault filesystem directly; no Local REST API community plugin, no standing MCP server.
 - **Safe by default** — deletes move notes into `.trash/` (reversible), paths can't escape the vault root, and `.obsidian/` is never touched.
 
@@ -80,12 +81,12 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 
 | Tool | Purpose |
 | --- | --- |
-| `obsidian_list` | List notes in the vault (filter by subdirectory, limit results) |
+| `obsidian_list` | List files by extension, e.g. `{"ext":"canvas"}` or `{"ext":"base"}`. Defaults to Markdown notes. Supports a subdirectory and result limit |
 | `obsidian_search` | Full-text search with match lines + context (case-insensitive; Windows recognizes mixed-case `.md` extensions) |
-| `obsidian_read` | Read a note (body + parsed frontmatter) |
+| `obsidian_read` | Read Markdown, Canvas JSON, or Bases YAML by path. Returns note frontmatter when present |
 | `obsidian_frontmatter` | Read only a note's YAML properties |
 | `obsidian_backlinks` | Find notes linking to a note via `[[wikilinks]]` |
-| `obsidian_write` | Create or overwrite a note (creates parent directories) |
+| `obsidian_write` | Create or overwrite a Markdown, Canvas, or Bases file with its full contents. Creates parent directories |
 | `obsidian_append` | Append text to the end of a note |
 | `obsidian_move` | Move/rename a note (updates `[[wikilinks]]` in pure filesystem) |
 | `obsidian_delete` | Trash a note into `.trash/` (reversible, never permanently deletes) |

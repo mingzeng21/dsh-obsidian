@@ -34,7 +34,7 @@ export interface DeleteResult { path: string; trashedTo: string }
 
 export interface VaultAccess {
   readonly vaultRoot: string
-  list(dir?: string, limit?: number): Promise<NoteRef[]>
+  list(dir?: string, limit?: number, ext?: string): Promise<NoteRef[]>
   search(query: string, opts?: { dir?: string; context?: number; limit?: number }, signal?: AbortSignal): Promise<SearchHit[]>
   read(path: string): Promise<ReadResult>
   frontmatter(path: string): Promise<FrontmatterData>
