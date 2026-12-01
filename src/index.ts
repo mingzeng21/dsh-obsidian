@@ -38,7 +38,10 @@ function registerVaultTools(ctx: Context, { vaultRoot, access }: AccessSetup, wo
     if (registrations.has(agent) || !isWorkspaceInVault(vaultRoot, agent.session.header.cwd)) return
     registrations.set(agent, registerTools(agent.ctx, access))
   }
-  const onCreated = ctx.on('agent/created', ({ agent }) => registerForAgent(agent))
+  const onCreated = ctx.on('agent/created', ({ agent }) => {
+    registerForAgent(agent)
+    return undefined
+  })
   const onDisposed = ctx.on('agent/disposed', ({ agent }) => { registrations.delete(agent) })
   for (const agent of ctx.agents.list()) registerForAgent(agent)
   return () => {
