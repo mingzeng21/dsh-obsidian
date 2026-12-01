@@ -47,7 +47,7 @@ dsh plugin --profile web add dsh-obsidian
 Or pin a specific version:
 
 ```sh
-dsh plugin --profile web add dsh-obsidian@0.2.8
+dsh plugin --profile web add dsh-obsidian@0.2.9
 ```
 
 Restart the harness (`dsh web`) or refresh the Web UI after updating; verify with `dsh plugin --profile web list`.
@@ -122,6 +122,11 @@ npm test           # vitest
 ```
 
 ## Changelog
+
+### 0.2.9
+
+- List, read, and write Canvas (`.canvas`) and Bases (`.base`) files. Writes check Canvas nodes and edges or the Bases view structure. Both sample files rendered in Obsidian desktop 1.15.1. [b2881ce](https://github.com/mingzeng21/dsh-obsidian/commit/b2881cec6805ff965f5e20db7cd54dd69c8bbae5)
+- Support the `agent/created` event type in DSH v0.2.3-alpha.3. Verification covered Web configuration, registration of all 12 tools, and live updates to workspace visibility. [eb606fb](https://github.com/mingzeng21/dsh-obsidian/commit/eb606fb8de1296577fceefb07bfa9685d22bc296)
 
 ### 0.2.8
 

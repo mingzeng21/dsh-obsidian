@@ -47,7 +47,7 @@ dsh plugin --profile web add dsh-obsidian
 或锁定具体版本：
 
 ```sh
-dsh plugin --profile web add dsh-obsidian@0.2.8
+dsh plugin --profile web add dsh-obsidian@0.2.9
 ```
 
 更新后重启 harness（`dsh web`）或刷新 Web UI；用 `dsh plugin --profile web list` 确认版本。
@@ -122,6 +122,11 @@ npm test           # vitest
 ```
 
 ## 更新日志
+
+### 0.2.9
+
+- 支持列出、读取和写入 Canvas（`.canvas`）与 Bases（`.base`）文件。写入前校验画布节点、连线及 Bases 视图结构。两个样例已在 Obsidian 桌面端 1.15.1 验证渲染。[b2881ce](https://github.com/mingzeng21/dsh-obsidian/commit/b2881cec6805ff965f5e20db7cd54dd69c8bbae5)
+- 适配 DSH v0.2.3-alpha.3 的 `agent/created` 事件类型。已验证 Web 配置、12 个工具的注册和工作区可见范围随配置生效。[eb606fb](https://github.com/mingzeng21/dsh-obsidian/commit/eb606fb8de1296577fceefb07bfa9685d22bc296)
 
 ### 0.2.8
 
