@@ -41,6 +41,39 @@ function validateCanvas(doc: Record<string, unknown>): void {
   }
 }
 
+const editableCanvasFields: Record<string, readonly string[]> = {
+  text: ['text'], file: ['file', 'subpath'], link: ['url'], group: ['label', 'background', 'backgroundStyle'],
+  edge: ['fromNode', 'toNode', 'fromSide', 'toSide', 'fromEnd', 'toEnd', 'label', 'color'],
+}
+const canvasEnums: Record<string, readonly string[]> = {
+  fromSide: ['top', 'right', 'bottom', 'left'], toSide: ['top', 'right', 'bottom', 'left'],
+  fromEnd: ['none', 'arrow'], toEnd: ['none', 'arrow'], backgroundStyle: ['cover', 'ratio', 'repeat'],
+}
+const geometry = ['x', 'y', 'width', 'height']
+
+export function editCanvasDocument(content: string, id: string, changes: unknown): string {
+  if (!isRecord(changes) || !Object.keys(changes).length) throw new Error('Canvas changes must be a non-empty object')
+  const doc: unknown = JSON.parse(content)
+  if (!isRecord(doc)) throw new Error('Expected a Canvas object')
+  validateCanvas(doc)
+  const node = entries(doc, 'nodes').find(item => item.id === id)
+  const item = node ?? entries(doc, 'edges').find(item => item.id === id)
+  if (!item) throw new Error(`No Canvas node or edge with ID ${id}`)
+  const fields = node ? [...geometry, 'color', ...editableCanvasFields[String(node.type)]] : editableCanvasFields.edge
+  for (const [key, value] of Object.entries(changes)) {
+    if (!fields.includes(key)) throw new Error(`Cannot edit ${key} on Canvas item ${id}`)
+    if (geometry.includes(key) ? !Number.isInteger(value) : typeof value !== 'string') {
+      throw new Error(`Invalid value for Canvas field ${key}`)
+    }
+    if (canvasEnums[key] && !canvasEnums[key].includes(String(value))) throw new Error(`Invalid Canvas ${key}`)
+    if (key === 'subpath' && !String(value).startsWith('#')) throw new Error('Canvas subpath must start with #')
+    if (key === 'color' && !/^(?:[1-6]|#[0-9a-f]{6})$/i.test(String(value))) throw new Error('Invalid Canvas color')
+    item[key] = value
+  }
+  validateCanvas(doc)
+  return JSON.stringify(doc, null, 2) + '\n'
+}
+
 export function validateVaultDocument(file: string, content: string): void {
   const ext = path.extname(file).toLowerCase()
   if (ext !== '.base' && ext !== '.canvas') return
@@ -50,6 +83,19 @@ export function validateVaultDocument(file: string, content: string): void {
   for (const view of entries(doc, 'views')) {
     if (typeof view.type !== 'string' || typeof view.name !== 'string') {
       throw new Error('Each Bases view needs a type and name')
+    }
+    const columns = Array.isArray(view.order) ? view.order : []
+    const sorts = entries(view, 'sort')
+    for (const sort of sorts) {
+      if (typeof sort.property !== 'string' || !['ASC', 'DESC'].includes(String(sort.direction))) {
+        throw new Error(`Invalid sort in Bases view ${view.name}. Supply a property and ASC or DESC.`)
+      }
+    }
+    for (const column of [...columns, ...sorts.map(sort => sort.property)]) {
+      if (typeof column === 'string' && column.startsWith('formula.') &&
+          !(isRecord(doc.formulas) && Object.hasOwn(doc.formulas, column.slice(8)))) {
+        throw new Error(`Undefined ${column} in Bases view ${view.name}`)
+      }
     }
   }
 }

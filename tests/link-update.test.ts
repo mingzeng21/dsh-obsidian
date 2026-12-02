@@ -53,3 +53,10 @@ describe('rewriteNoteLinks', () => {
     expect(r.changed).toBe(true)
   })
 })
+
+it('rewrites only live targets and preserves the alias separator, block, embed, and CRLF', () => {
+  const unchanged = ['`[[A]]`', '> ~~~md', '> [[A]]', '> ~~~', '', '    [[A]]', '', '<!-- [[A]] -->', '%% [[A]] %%', '\\[[A]]']
+  const text = ['| [[A\\|显示]] | ![[A#^id\\|嵌入]] |', ...unchanged].join('\r\n')
+  const expected = ['| [[B\\|显示]] | ![[B#^id\\|嵌入]] |', ...unchanged].join('\r\n')
+  expect(rewriteNoteLinks(text, 'A.md', 'B.md', createLinkResolver(['A.md'])).content).toBe(expected)
+})

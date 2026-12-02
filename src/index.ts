@@ -11,7 +11,7 @@ export const inject = ['tools', 'agents']
 
 const schema = z.object({
   vaultPath: z.string().default('').description('Absolute path to the Obsidian vault; leave empty to auto-detect from obsidian.json'),
-  useCli: z.boolean().default(false).description('Delegate set/delete property to the obsidian CLI when available'),
+  useCli: z.boolean().default(false).description('Use the Obsidian CLI for note properties, moves, and Bases view queries'),
   vaultWorkspaceOnly: z.boolean().default(false).description('Expose Obsidian tools only to agents whose session working directory is inside the vault'),
   excludeDirs: z.array(z.string()).default(['.obsidian', '.git', '.trash']).description('Directories excluded from search and list'),
 })

@@ -1,19 +1,32 @@
 import path from 'node:path'
-import { validateVaultDocument } from './vault-document.js'
-import { mkdir, readFile, writeFile, rename, stat } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+import { editCanvasDocument, validateVaultDocument } from './vault-document.js'
+import { mkdir, readFile, writeFile, rename, realpath, rm, stat } from 'node:fs/promises'
 import { parseFrontmatter, setFrontmatterProperty, deleteFrontmatterProperty } from './frontmatter.js'
 import { extractTags } from './tags.js'
-import { createLinkResolver, extractLinkTargets, noteTitleFromPath, sameNotePath, stripMd } from './wikilink.js'
+import { createLinkResolver, wikiTargets, noteTitleFromPath, sameNotePath, stripMd } from './wikilink.js'
 import { rewriteNoteLinks } from './link-update.js'
 import { renameAcrossDevices } from './rename.js'
 import { searchVault, walkVaultFiles, type SearchOptions } from './search.js'
 import { guardPath, normalizeVaultPath } from './vault-path.js'
-import { foldCase } from './case-fold.js'
 import type {
   VaultAccess, NoteRef, SearchHit, Backlink, ReadResult,
   FrontmatterData, WriteResult, AppendResult, MoveResult, DeleteResult, TagRef,
 } from './access.js'
 import type { JsonValue } from './json-value.js'
+
+// Multiple agents can edit different items in the same canvas simultaneously.
+const canvasWrites = new Map<string, Promise<unknown>>()
+async function withCanvasWrite<T>(abs: string, action: () => Promise<T>): Promise<T> {
+  if (path.extname(abs).toLowerCase() !== '.canvas') return action()
+  const key = process.platform === 'win32' ? abs.toLowerCase() : abs
+  const current = (canvasWrites.get(key) ?? Promise.resolve()).catch(() => {}).then(action)
+  canvasWrites.set(key, current)
+  try { return await current } finally {
+    if (canvasWrites.get(key) === current) canvasWrites.delete(key)
+  }
+}
 
 export class FsAccess implements VaultAccess {
   private deleteCounter = 0
@@ -61,26 +74,43 @@ export class FsAccess implements VaultAccess {
     const out: Backlink[] = []
     for (const file of files) {
       const content = await readFile(file, { encoding: 'utf8', signal })
-      const targets = extractLinkTargets(content)
-      if (!targets.some((t) => {
-        const resolved = resolveLink(t)
-        return resolved !== null && sameNotePath(resolved, target)
-      })) continue
+      let snippet: string | undefined
+      for (const link of wikiTargets(content)) {
+        const resolved = resolveLink(link.target)
+        if (!resolved || !sameNotePath(resolved, target)) continue
+        const end = content.indexOf('\n', link.to)
+        snippet = content.slice(content.lastIndexOf('\n', link.from) + 1, end < 0 ? content.length : end).trim()
+        break
+      }
+      if (snippet === undefined) continue
       out.push({
         path: normalizeVaultPath(path.relative(this.vaultRoot, file)),
         title: noteTitleFromPath(file),
-        snippet: this.snippetFor(content, targetPath),
+        snippet,
       })
     }
     return out
   }
 
+  async editCanvas(filePath: string, id: string, changes: JsonValue): Promise<{ path: string; id: string }> {
+    const abs = guardPath(this.vaultRoot, filePath)
+    if (path.extname(abs).toLowerCase() !== '.canvas') throw new Error('Expected a .canvas file')
+    return withCanvasWrite(abs, async () => {
+      const before = await readFile(abs, 'utf8')
+      const next = editCanvasDocument(before, id, changes)
+      await this.atomicWrite(abs, next, before)
+      return { path: normalizeVaultPath(path.relative(this.vaultRoot, abs)), id }
+    })
+  }
+
   async write(filePath: string, content: string): Promise<WriteResult> {
     const abs = guardPath(this.vaultRoot, filePath)
     validateVaultDocument(abs, content)
-    const existed = await this.exists(abs)
-    await this.atomicWrite(abs, content)
-    return { path: normalizeVaultPath(path.relative(this.vaultRoot, abs)), created: !existed }
+    return withCanvasWrite(abs, async () => {
+      const existed = await this.exists(abs)
+      await this.atomicWrite(abs, content)
+      return { path: normalizeVaultPath(path.relative(this.vaultRoot, abs)), created: !existed }
+    })
   }
 
   async append(filePath: string, content: string): Promise<AppendResult> {
@@ -98,15 +128,19 @@ export class FsAccess implements VaultAccess {
     const toAbs = guardPath(this.vaultRoot, normalizedTo)
     const canonicalFrom = normalizeVaultPath(path.relative(this.vaultRoot, fromAbs))
     const canonicalTo = normalizeVaultPath(path.relative(this.vaultRoot, toAbs))
+    if (await this.exists(toAbs) && (await realpath(fromAbs)) !== (await realpath(toAbs))) {
+      throw new Error(`Move destination already exists: ${canonicalTo}`)
+    }
     const notePaths = (await walkVaultFiles(this.vaultRoot, this.excludeDirs, 'md'))
       .map((f) => path.relative(this.vaultRoot, f))
     const resolveLink = createLinkResolver(notePaths)
+    const destinationResolver = createLinkResolver(notePaths.map(p => sameNotePath(p, canonicalFrom) ? canonicalTo : p))
     await mkdir(path.dirname(toAbs), { recursive: true })
     await renameAcrossDevices(fromAbs, toAbs)
     let linksUpdated = false
     for (const file of await walkVaultFiles(this.vaultRoot, this.excludeDirs, 'md')) {
       const content = await readFile(file, 'utf8')
-      const { content: next, changed } = rewriteNoteLinks(content, canonicalFrom, canonicalTo, resolveLink)
+      const { content: next, changed } = rewriteNoteLinks(content, canonicalFrom, canonicalTo, resolveLink, destinationResolver)
       if (changed) {
         await this.atomicWrite(file, next)
         linksUpdated = true
@@ -135,14 +169,23 @@ export class FsAccess implements VaultAccess {
     const abs = guardPath(this.vaultRoot, filePath)
     const content = await readFile(abs, 'utf8')
     await this.atomicWrite(abs, setFrontmatterProperty(content, key, value))
-    return this.frontmatter(filePath)
+    return this.verifiedProperty(filePath, key, value)
   }
 
   async deleteProperty(filePath: string, key: string): Promise<FrontmatterData> {
     const abs = guardPath(this.vaultRoot, filePath)
     const content = await readFile(abs, 'utf8')
     await this.atomicWrite(abs, deleteFrontmatterProperty(content, key))
-    return this.frontmatter(filePath)
+    return this.verifiedProperty(filePath, key)
+  }
+
+  protected async verifiedProperty(filePath: string, key: string, expected?: JsonValue): Promise<FrontmatterData> {
+    const result = await this.frontmatter(filePath)
+    const data = result.data
+    if (data === null && result.raw !== null) throw new Error(`Invalid frontmatter in ${filePath}`)
+    const present = data !== null && typeof data === 'object' && !Array.isArray(data) && Object.hasOwn(data, key)
+    if (expected === undefined ? !present : present && isDeepStrictEqual(data[key], expected)) return result
+    throw new Error(`Property ${key} in ${filePath} did not match the requested change on disk`)
   }
 
   async listTags(opts?: { dir?: string }, signal?: AbortSignal): Promise<TagRef[]> {
@@ -162,20 +205,15 @@ export class FsAccess implements VaultAccess {
     try { await stat(p); return true } catch { return false }
   }
 
-  private async atomicWrite(abs: string, content: string): Promise<void> {
+  private async atomicWrite(abs: string, content: string, expected?: string): Promise<void> {
     await mkdir(path.dirname(abs), { recursive: true })
-    const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${process.pid}.${Date.now()}.tmp`)
+    const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${randomUUID()}.tmp`)
     await writeFile(tmp, content, 'utf8')
-    await rename(tmp, abs)
-  }
-
-  private snippetFor(content: string, notePath: string): string {
-    const title = noteTitleFromPath(notePath)
-    const needle = process.platform === 'win32' ? foldCase(title) : title
-    for (const line of content.split(/\r?\n/)) {
-      const haystack = process.platform === 'win32' ? foldCase(line) : line
-      if (haystack.includes(needle)) return line.trim()
+    try {
+      if (expected !== undefined && await readFile(abs, 'utf8') !== expected) throw new Error('Canvas changed on disk. Retry the edit.')
+      await rename(tmp, abs)
+    } finally {
+      await rm(tmp, { force: true })
     }
-    return ''
   }
 }

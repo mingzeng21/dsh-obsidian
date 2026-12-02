@@ -1,33 +1,102 @@
+import path from 'node:path'
+import { mkdir, readFile, realpath, stat } from 'node:fs/promises'
 import { FsAccess } from './fs-access.js'
 import { run } from './spawn.js'
 import { guardPath, normalizeVaultPath } from './vault-path.js'
-import type { FrontmatterData } from './access.js'
+import type { FrontmatterData, MoveResult } from './access.js'
 import type { JsonValue } from './json-value.js'
 
-function cliValue(value: JsonValue): string {
-  return typeof value === 'string' ? value : JSON.stringify(value)
+function cliError(output: string): string | undefined {
+  return output.split(/\r?\n/).find(line => /^(?:Error\b|Command .+ not found\b)/i.test(line.trim()))
 }
 
 export class CliAccess extends FsAccess {
-  async setProperty(notePath: string, key: string, value: JsonValue): Promise<FrontmatterData> {
-    const normalizedPath = normalizeVaultPath(notePath)
-    guardPath(this.vaultRoot, normalizedPath)
-    try {
-      await run('obsidian', ['property:set', `name=${key}`, `value=${cliValue(value)}`, `path=${normalizedPath}`], { cwd: this.vaultRoot })
-      return this.frontmatter(normalizedPath)
-    } catch {
-      return super.setProperty(normalizedPath, key, value)
+  private async command(args: string[], signal?: AbortSignal): Promise<string> {
+    const { stdout, stderr } = await run('obsidian', [`vault=${path.basename(this.vaultRoot)}`, ...args], { cwd: this.vaultRoot, signal })
+    const error = cliError(stdout) ?? cliError(stderr)
+    if (error) throw new Error(error)
+    return stdout.trim()
+  }
+
+  // An unregistered cwd can make the CLI fall back to a different, active vault.
+  private async checkVault(signal?: AbortSignal): Promise<void> {
+    const selected = await this.command(['vault', 'info=path'], signal)
+    if (!path.isAbsolute(selected) || path.relative(await realpath(this.vaultRoot), await realpath(selected)) !== '') {
+      throw new Error('Obsidian CLI did not select the configured vault')
     }
   }
 
-  async deleteProperty(notePath: string, key: string): Promise<FrontmatterData> {
-    const normalizedPath = normalizeVaultPath(notePath)
-    guardPath(this.vaultRoot, normalizedPath)
+  private async changeProperty(notePath: string, key: string, value?: JsonValue): Promise<FrontmatterData> {
+    const file = normalizeVaultPath(notePath)
+    guardPath(this.vaultRoot, file)
+    // YAML preserves nested values and lists without the CLI interpreting separators.
+    if (typeof value === 'object' || (typeof value === 'string' && /^\[.*\]$/s.test(value))) return super.setProperty(file, key, value)
     try {
-      await run('obsidian', ['property:remove', `name=${key}`, `path=${normalizedPath}`], { cwd: this.vaultRoot })
-      return this.frontmatter(normalizedPath)
+      await this.checkVault()
     } catch {
-      return super.deleteProperty(normalizedPath, key)
+      return value === undefined ? super.deleteProperty(file, key) : super.setProperty(file, key, value)
     }
+    const args = value === undefined ? ['property:remove'] : ['property:set', `value=${value}`]
+    if (typeof value === 'number') args.push('type=number')
+    if (typeof value === 'boolean') args.push('type=checkbox')
+    await this.command([...args, `name=${key}`, `path=${file}`])
+    return this.verifiedProperty(file, key, value)
+  }
+
+  async move(from: string, to: string, signal?: AbortSignal): Promise<MoveResult> {
+    const source = guardPath(this.vaultRoot, from)
+    const destination = guardPath(this.vaultRoot, to)
+    const oldPath = normalizeVaultPath(path.relative(this.vaultRoot, source))
+    const newPath = normalizeVaultPath(path.relative(this.vaultRoot, destination))
+    try {
+      await this.checkVault(signal)
+    } catch {
+      signal?.throwIfAborted()
+      return super.move(from, to)
+    }
+    // The native move command interprets extensionless destinations as directories.
+    if (!path.extname(newPath)) return super.move(from, to)
+    const references = await this.command(['backlinks', `path=${oldPath}`, 'format=json'], signal)
+    const rows: { file: string }[] = references === 'No backlinks found.' ? [] : JSON.parse(references)
+    const originals = new Map<string, Buffer>()
+    for (const { file } of rows) originals.set(file, await readFile(guardPath(this.vaultRoot, file)))
+    await mkdir(path.dirname(destination), { recursive: true })
+    const timeout = AbortSignal.timeout(30_000)
+    try {
+      await this.command(['move', `path=${oldPath}`, `to=${newPath}`], signal ? AbortSignal.any([signal, timeout]) : timeout)
+    } catch (error) {
+      if (timeout.aborted) throw new Error('Check the link-update confirmation in Obsidian and the destination before retrying the move', { cause: error })
+      throw error
+    }
+    await stat(destination)
+    let linksUpdated = false
+    for (const [file, original] of originals) {
+      const current = await readFile(file === oldPath ? destination : guardPath(this.vaultRoot, file))
+      if (!current.equals(original)) { linksUpdated = true; break }
+    }
+    return { from: oldPath, to: newPath, linksUpdated }
+  }
+
+  async queryBase(notePath: string, view?: string, signal?: AbortSignal): Promise<JsonValue[]> {
+    const base = guardPath(this.vaultRoot, notePath)
+    if (path.extname(base).toLowerCase() !== '.base') throw new Error('Expected a .base file')
+    await this.checkVault(signal)
+    const args = ['base:query', `path=${normalizeVaultPath(path.relative(this.vaultRoot, base))}`, 'format=json']
+    if (view !== undefined) args.push(`view=${view}`)
+    const output = await this.command(args, signal)
+    if (!output.startsWith('[')) throw new Error(`Obsidian base:query: ${output || 'empty response'}`)
+    const rows: unknown = JSON.parse(output)
+    if (!Array.isArray(rows) || !rows.every(row => row !== null && typeof row === 'object' && !Array.isArray(row))) {
+      throw new Error('Expected Obsidian base:query to return an array of rows')
+    }
+    return rows
+  }
+
+  setProperty(notePath: string, key: string, value: JsonValue): Promise<FrontmatterData> {
+    return this.changeProperty(notePath, key, value)
+  }
+
+  deleteProperty(notePath: string, key: string): Promise<FrontmatterData> {
+    return this.changeProperty(notePath, key)
   }
 }

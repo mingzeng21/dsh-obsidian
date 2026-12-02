@@ -1,28 +1,29 @@
-import { noteTitleFromPath, sameNotePath, stripMd, type LinkResolver } from './wikilink.js'
+import { noteTitleFromPath, sameNotePath, stripMd, wikiTargets, type LinkResolver } from './wikilink.js'
 import { normalizeVaultPath } from './vault-path.js'
-
-const WIKILINK_RE = /\[\[([^\[\]\n|#]+)(#[^\[\]\n|]*)?(\|[^\[\]\n]*)?\]\]/g
 
 export interface LinkRewriteResult {
   content: string
   changed: boolean
 }
 
-export function rewriteNoteLinks(content: string, from: string, to: string, resolveLink: LinkResolver): LinkRewriteResult {
+export function rewriteNoteLinks(content: string, from: string, to: string, resolveLink: LinkResolver, destinationResolver?: LinkResolver): LinkRewriteResult {
   const normalizedFrom = normalizeVaultPath(from)
   const normalizedTo = normalizeVaultPath(to)
   const fromBase = noteTitleFromPath(normalizedFrom)
   const toBase = noteTitleFromPath(normalizedTo)
   const fromPath = stripMd(normalizedFrom)
   const toPath = stripMd(normalizedTo)
-  let changed = false
-  const out = content.replace(WIKILINK_RE, (match, target: string, heading?: string, alias?: string) => {
+  const parts: string[] = []
+  let last = 0
+  for (const { target, from: start, to: end } of wikiTargets(content)) {
     const resolved = resolveLink(target)
-    if (!resolved || !sameNotePath(resolved, fromPath)) return match
-    const newTarget = sameNotePath(stripMd(target), fromBase) ? toBase : toPath
-    const replacement = `[[${newTarget}${heading ?? ''}${alias ?? ''}]]`
-    if (replacement !== match) changed = true
-    return replacement
-  })
-  return { content: out, changed }
+    if (!resolved || !sameNotePath(resolved, fromPath)) continue
+    const short = sameNotePath(stripMd(target), fromBase) && (!destinationResolver || destinationResolver(toBase) === toPath)
+    let replacement = short ? toBase : toPath
+    if (/\.md$/i.test(target) && /\.md$/i.test(normalizedTo)) replacement += normalizedTo.slice(-3)
+    if (replacement === target) continue
+    parts.push(content.slice(last, start), replacement)
+    last = end
+  }
+  return { content: last ? parts.join('') + content.slice(last) : content, changed: last > 0 }
 }

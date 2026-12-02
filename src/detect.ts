@@ -6,8 +6,8 @@ import type { VaultAccess } from './access.js'
 
 async function obsidianCliAvailable(): Promise<boolean> {
   try {
-    await run('obsidian', ['version'])
-    return true
+    const { stdout } = await run('obsidian', ['version'])
+    return /^\d+\.\d+\.\d+\b/m.test(stdout.trim())
   } catch {
     return false
   }

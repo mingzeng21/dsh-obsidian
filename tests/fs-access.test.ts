@@ -53,6 +53,26 @@ describe('FsAccess', () => {
     expect(await a.backlinks('a/Foo.md')).toHaveLength(0)
   })
 
+  it('uses the live table link for the backlink snippet and for the move', async () => {
+    const access = new FsAccess(await makeVault(), [])
+    await access.write('Review.md', '# Review')
+    const prefix = ['`[[Review]]`', '', '~~~', '[[Review]]', '~~~', '', '| Note |', '| --- |'].join('\r\n') + '\r\n'
+    const row = '| [[Review\\|Open]] |'
+    await access.write('index.md', prefix + row)
+    await access.write('other/Final.md', '# Different file')
+    expect(await access.backlinks('Review.md')).toEqual([{ path: 'index.md', title: 'index', snippet: row }])
+    await access.move('Review.md', 'out/Final.md')
+    expect((await access.read('index.md')).content).toBe(prefix + '| [[out/Final\\|Open]] |')
+    expect((await access.backlinks('out/Final.md'))[0].snippet).toBe('| [[out/Final\\|Open]] |')
+  })
+
+  it('preserves both notes if a move destination already exists', async () => {
+    const access = new FsAccess(await makeVault(), [])
+    await expect(access.move('notes/one.md', 'notes/two.md')).rejects.toThrow(/already exists/)
+    expect((await access.read('notes/one.md')).content).toContain('Body one')
+    expect((await access.read('notes/two.md')).content).toContain('# Two')
+  })
+
   it('counts an unambiguous path link as a backlink', async () => {
     const a = new FsAccess(await makeVault(), [])
     await a.write('a/Foo.md', '# Foo A\n')

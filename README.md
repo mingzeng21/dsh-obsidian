@@ -8,11 +8,12 @@
 
 ## 它能帮你做什么
 
-装上 `dsh-obsidian` 后，你的 `dsh` agent 就能直接读写本地 Obsidian vault。插件会在启动时自动探测你的 vault（或读取你显式配置的路径），然后把 12 个 `obsidian_*` 工具挂载给 agent，覆盖搜索、读取、写入、追加、移动、删除和反链查询等日常操作。
+插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 13 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，还可以查询 Bases 视图。
 
 ## 特性
 
-- **Canvas 和 Bases**：可以让 agent 把评审流程画成 `.canvas`，或创建 `.base` 表格来展示笔记的状态属性。`obsidian_write` 保存前会检查 Canvas 的节点和连线，以及 Bases 的 YAML 和视图结构。校验失败时会保留原文件。
+- **Canvas 局部编辑**　可以让 agent 把评审流程画成 `.canvas`，再按 ID 修改某个节点的文字或某条连线的标签。保存前会校验节点和连线，保留其余内容和图层顺序。
+- **Bases 视图查询**　可以让 agent 创建项目表，再问“哪些项目待评审？”。启用 `useCli` 并在 Obsidian 桌面端打开对应的 vault 后，agent 可以按视图名查询，返回行的顺序和公式值由 Obsidian 计算。
 - **零依赖服务器** —— 直接读写 vault 文件系统，无需 Local REST API 社区插件，也无需常驻 MCP server。
 - **默认安全** —— 删除只把笔记移入 `.trash/`（可逆）、路径无法越出 vault 根目录、绝不触碰 `.obsidian/`。
 
@@ -23,10 +24,11 @@ dsh agent 调用 obsidian_* 工具
    │
    ▼
 VaultAccess 接口
-   └─ FsAccess —— node:fs + 自研 frontmatter/wikilink 解析（默认，纯文件系统）
+   ├─ FsAccess（默认）—— vault 文件、笔记属性和 Markdown 链接
+   └─ CliAccess（启用 CLI 时）—— 原生属性命令、移动笔记和 Bases 查询
 ```
 
-启动时插件按「显式 `vaultPath` 优先，否则从 `obsidian.json` 自动探测」解析 vault 根目录；`useCli` 开启且检测到 CLI 时，`property:set`/`property:remove` 委托给 CLI，其余操作始终走 `FsAccess`，任何 CLI 失败都会静默回退到 `FsAccess`。
+插件优先使用显式配置的 `vaultPath`，否则从 `obsidian.json` 探测。启用 `useCli` 后，插件核对桌面端所选 vault 的路径，将属性修改和笔记移动交给可用的 CLI，并可查询 Bases 视图。文件系统模式也支持属性修改和链接更新。属性操作会回读文件核对结果。
 
 ## 安装
 
@@ -47,7 +49,7 @@ dsh plugin --profile web add dsh-obsidian
 或锁定具体版本：
 
 ```sh
-dsh plugin --profile web add dsh-obsidian@0.2.9
+dsh plugin --profile web add dsh-obsidian@0.2.10
 ```
 
 更新后重启 harness（`dsh web`）或刷新 Web UI；用 `dsh plugin --profile web list` 确认版本。
@@ -65,7 +67,7 @@ dsh plugin --profile web remove dsh-obsidian
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `vaultPath` | （自动探测） | vault 的绝对路径；留空则按平台从 `obsidian.json` 自动探测当前打开的 vault |
-| `useCli` | `false` | 可用时把 `property:set`/`property:remove` 委托给 `obsidian` CLI |
+| `useCli` | `false` | 用桌面 CLI 修改属性、移动笔记和查询 Bases 视图 |
 | `vaultWorkspaceOnly` | `false` | 仅向工作目录位于 vault 内的 agent 提供 `obsidian_*` 工具；没有工作目录的 agent 不会获得工具 |
 | `excludeDirs` | `[".obsidian", ".git", ".trash"]` | 搜索/列出时排除的目录 |
 
@@ -87,8 +89,10 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_frontmatter` | 只读笔记的 YAML 属性 |
 | `obsidian_backlinks` | 找出链接到某篇笔记的笔记（`[[wikilink]]`） |
 | `obsidian_write` | 用完整内容创建或覆盖 Markdown、Canvas 或 Bases 文件，自动创建父目录 |
+| `obsidian_canvas_edit` | 按 ID 修改现有节点或连线的指定字段，例如 `{"path":"评审.canvas","id":"review","changes":{"text":"等待验收"}}` |
+| `obsidian_base_query` | 用桌面 CLI 查询指定视图，返回筛选、排序和公式计算后的行。例如 `{"path":"项目.base","view":"待评审"}`。省略 `view` 时查询第一个视图 |
 | `obsidian_append` | 向笔记末尾追加内容 |
-| `obsidian_move` | 移动/重命名笔记（纯文件系统同步更新 `[[链接]]`） |
+| `obsidian_move` | 移动或重命名笔记。文件系统模式保留表格别名并跳过代码示例，CLI 模式遵循桌面端的链接更新设置 |
 | `obsidian_delete` | 把笔记移入 `.trash/`（可逆，绝不永久删除） |
 | `obsidian_set_property` | 设置或更新笔记的单个 frontmatter 属性（YAML） |
 | `obsidian_delete_property` | 删除笔记的某个 frontmatter 属性 |
@@ -108,7 +112,7 @@ dsh plugin --profile web remove dsh-obsidian
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）
 - 插件需要 Node.js ≥ 22.12.0。通过 npm 或源码启动 dsh v0.2.3-alpha.3 时，宿主需要满足 `^24.22.3 || >=26.13.1` 的 Node.js 版本。[DSH 宿主升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)
 
-已在 macOS 和 Node.js 24.22.3 上，使用 dsh v0.2.3-alpha.3 的源码构建验证 `dsh-obsidian@0.2.8`。Web 配置页正常加载，默认模式下成功注册了 12 个工具。在临时 vault 中通过了笔记写入、列出、读取和搜索验证。保存 `vaultPath` 和 `vaultWorkspaceOnly` 后，工具立即切换到新的 vault 和可见范围。当前源码使用项目锁定依赖和该版本 DSH 的类型声明均通过类型检查，构建和 120 项测试也均通过。
+已在 macOS 和 Node.js 24.22.3 上，使用 dsh v0.2.3-alpha.3 的源码构建验证 `dsh-obsidian@0.2.8`。Web 配置页正常加载，默认模式下成功注册了 12 个工具。在临时 vault 中通过了笔记写入、列出、读取和搜索验证。保存 `vaultPath` 和 `vaultWorkspaceOnly` 后，工具立即切换到新的 vault 和可见范围。该版本使用项目锁定依赖和该版本 DSH 的类型声明均通过类型检查，构建和 120 项测试也均通过。
 
 此前已使用 npm 发布的 dsh v0.2.2-rc.4 验证过 `dsh-obsidian@0.2.8` 的工具注册、笔记读写和配置热更新。在 dsh v0.2.2-rc.1 上验证过 `dsh-obsidian@0.2.6` 的工具注册、临时 vault 读写和 Web profile 的 `vaultWorkspaceOnly`。在 dsh v0.2.1-alpha.3 上验证过 Web profile 加载，在 v0.2.0-rc.2 上验证过 bundle 加载、12 个工具注册和临时 vault 的列出与读取。更早的验证覆盖 v0.1.7-rc.2、v0.1.5-alpha.1、v0.1.3-alpha.2、v0.1.3-alpha.1、v0.1.2-rc.1、v0.1.2-alpha.5、v0.1.2-alpha.4、v0.1.2-alpha.3、v0.1.2-alpha.2、v0.1.2-alpha.1、v0.1.1-rc.2 与 v0.1.0-rc.8。
 
@@ -122,6 +126,15 @@ npm test           # vitest
 ```
 
 ## 更新日志
+
+### 0.2.10
+
+- 属性写入和删除后会回读笔记，核对值、类型或字段是否已移除。即使 CLI 以退出码 0 返回错误，工具也会报告失败。
+- 修复表格别名链接（如 `[[初稿\|查看]]`）在反链查询和重命名时被漏掉、代码示例被误改的问题。CLI 模式遵循桌面端的链接更新设置。选择“仅此一次”后，下次重命名仍会询问。
+- 新增 `obsidian_base_query`，通过桌面 CLI 返回 Bases 视图筛选、排序后的行和公式列。写入 `.base` 时也会检查排序方向，以及列和排序引用的公式是否已定义。
+- 新增 `obsidian_canvas_edit`，按 ID 编辑现有节点或连线。找不到 ID、字段无效或连线指向不存在的节点时，工具会保留原画布。
+
+以上功能已在 macOS 的 Obsidian 1.15.1 桌面端验证，131 个自动化测试、类型检查和构建均通过。
 
 ### 0.2.9
 

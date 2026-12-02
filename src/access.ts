@@ -39,9 +39,11 @@ export interface VaultAccess {
   read(path: string): Promise<ReadResult>
   frontmatter(path: string): Promise<FrontmatterData>
   backlinks(path: string, signal?: AbortSignal): Promise<Backlink[]>
+  queryBase?(path: string, view?: string, signal?: AbortSignal): Promise<JsonValue[]>
+  editCanvas(path: string, id: string, changes: JsonValue): Promise<{ path: string; id: string }>
   write(path: string, content: string): Promise<WriteResult>
   append(path: string, content: string): Promise<AppendResult>
-  move(from: string, to: string): Promise<MoveResult>
+  move(from: string, to: string, signal?: AbortSignal): Promise<MoveResult>
   delete(path: string): Promise<DeleteResult>
   setProperty(path: string, key: string, value: JsonValue): Promise<FrontmatterData>
   deleteProperty(path: string, key: string): Promise<FrontmatterData>

@@ -8,11 +8,12 @@ Connect [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`ds
 
 ## What it does
 
-Once `dsh-obsidian` is installed, your `dsh` agent can read and write a local Obsidian vault directly. On startup the plugin detects your vault (or reads the path you configured) and mounts 12 `obsidian_*` tools covering search, read, write, append, move, delete, and backlink lookups.
+The plugin uses the configured vault or detects one from Obsidian on startup. Its 13 default tools cover note operations, search, backlinks, and Canvas editing. Enabling an available Obsidian CLI adds Bases view queries.
 
 ## Features
 
-- **Canvas and Bases**: Ask your agent to draw a review workflow in a `.canvas` file or create a `.base` table of notes and their status properties. Before saving, `obsidian_write` checks Canvas nodes and edges, or the YAML and view structure of a Base. A failed check preserves the original file.
+- **Canvas editing by ID.** Ask your agent to draw a review workflow, then change one node's text or one edge's label. The plugin validates the nodes and edges before saving and preserves other fields and layer order.
+- **Bases view queries.** Create a project table, then ask which projects are awaiting review. With `useCli` enabled and the vault open in Obsidian desktop, the agent can query a named view and return rows in the order and with the formula values computed by Obsidian.
 - **Zero server** — reads/writes the vault filesystem directly; no Local REST API community plugin, no standing MCP server.
 - **Safe by default** — deletes move notes into `.trash/` (reversible), paths can't escape the vault root, and `.obsidian/` is never touched.
 
@@ -23,10 +24,11 @@ dsh agent calls obsidian_* tools
    │
    ▼
 VaultAccess interface
-   └─ FsAccess — node:fs + hand-written frontmatter/wikilink parsing (default, pure filesystem)
+   ├─ FsAccess (default) — vault files, note properties, and Markdown links
+   └─ CliAccess (when enabled) — native property commands, moves, and Bases queries
 ```
 
-On startup the plugin resolves the vault root as "explicit `vaultPath` wins, else auto-detect from `obsidian.json`"; when `useCli` is on and the CLI is detected, `property:set`/`property:remove` delegate to it and everything else stays on `FsAccess`; any CLI failure silently falls back to `FsAccess`.
+The configured `vaultPath` takes precedence over auto-detection from `obsidian.json`. With `useCli` enabled, the plugin checks the desktop vault path before delegating property changes, moves, and Bases queries. Filesystem mode also handles property changes and link updates. Property operations read the file back to verify the result.
 
 ## Install
 
@@ -47,7 +49,7 @@ dsh plugin --profile web add dsh-obsidian
 Or pin a specific version:
 
 ```sh
-dsh plugin --profile web add dsh-obsidian@0.2.9
+dsh plugin --profile web add dsh-obsidian@0.2.10
 ```
 
 Restart the harness (`dsh web`) or refresh the Web UI after updating; verify with `dsh plugin --profile web list`.
@@ -65,7 +67,7 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 | Key | Default | Description |
 | --- | --- | --- |
 | `vaultPath` | (auto-detected) | Absolute path to the vault; leave empty to auto-detect the currently-open vault from `obsidian.json` |
-| `useCli` | `false` | Delegate `property:set`/`property:remove` to the `obsidian` CLI when available |
+| `useCli` | `false` | Use the desktop CLI for note properties, moves, and Bases queries |
 | `vaultWorkspaceOnly` | `false` | Expose `obsidian_*` tools only to agents whose session working directory is inside the vault; agents without a working directory receive no tools |
 | `excludeDirs` | `[".obsidian", ".git", ".trash"]` | Directories excluded from search and list |
 
@@ -87,8 +89,10 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 | `obsidian_frontmatter` | Read only a note's YAML properties |
 | `obsidian_backlinks` | Find notes linking to a note via `[[wikilinks]]` |
 | `obsidian_write` | Create or overwrite a Markdown, Canvas, or Bases file with its full contents. Creates parent directories |
+| `obsidian_canvas_edit` | Edit fields of an existing node or edge by ID, e.g. `{"path":"Review.canvas","id":"review","changes":{"text":"Ready for review"}}` |
+| `obsidian_base_query` | Query filtered, sorted rows and computed columns through the desktop CLI, e.g. `{"path":"Projects.base","view":"In review"}`. Omit `view` for the first view |
 | `obsidian_append` | Append text to the end of a note |
-| `obsidian_move` | Move/rename a note (updates `[[wikilinks]]` in pure filesystem) |
+| `obsidian_move` | Move or rename a note. Filesystem mode preserves table aliases and skips code examples. CLI mode uses the desktop link-update preference |
 | `obsidian_delete` | Trash a note into `.trash/` (reversible, never permanently deletes) |
 | `obsidian_set_property` | Set or update a single frontmatter property (YAML) on a note |
 | `obsidian_delete_property` | Remove a frontmatter property from a note |
@@ -108,7 +112,7 @@ All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); 
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`)
 - The plugin requires Node.js ≥ 22.12.0. Running dsh v0.2.3-alpha.3 from npm or source requires a Node.js version matching `^24.22.3 || >=26.13.1`. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
 
-On macOS with Node.js 24.22.3, we verified `dsh-obsidian@0.2.8` against a source build of dsh v0.2.3-alpha.3. The Web configuration page loaded, and all 12 tools registered in the default mode. We wrote, listed, read, and searched notes in a temporary vault. Changes to `vaultPath` and `vaultWorkspaceOnly` took effect immediately. The current source passed type checks with both the locked dependencies and the type declarations from this DSH release. The build and all 120 tests passed.
+On macOS with Node.js 24.22.3, we verified `dsh-obsidian@0.2.8` against a source build of dsh v0.2.3-alpha.3. The Web configuration page loaded, and all 12 tools registered in the default mode. We wrote, listed, read, and searched notes in a temporary vault. Changes to `vaultPath` and `vaultWorkspaceOnly` took effect immediately. That version passed type checks with both the locked dependencies and the type declarations from this DSH release. The build and all 120 tests passed.
 
 Earlier checks with the npm release of dsh v0.2.2-rc.4 covered tool registration, note reads and writes, and live configuration updates with `dsh-obsidian@0.2.8`. Checks with `dsh-obsidian@0.2.6` on dsh v0.2.2-rc.1 covered tool registration, note reads and writes in a temporary vault, and `vaultWorkspaceOnly` in the Web profile. Checks also covered Web profile loading on dsh v0.2.1-alpha.3 and bundle loading, registration of all 12 tools, and listing and reading notes in a temporary vault on v0.2.0-rc.2. Earlier version checks covered v0.1.7-rc.2, v0.1.5-alpha.1, v0.1.3-alpha.2, v0.1.3-alpha.1, v0.1.2-rc.1, v0.1.2-alpha.5, v0.1.2-alpha.4, v0.1.2-alpha.3, v0.1.2-alpha.2, v0.1.2-alpha.1, v0.1.1-rc.2, and v0.1.0-rc.8.
 
@@ -122,6 +126,15 @@ npm test           # vitest
 ```
 
 ## Changelog
+
+### 0.2.10
+
+- Property updates read the note back to verify the stored value and type. Deletions verify that the key is gone. The tool reports CLI errors even when the process exits with status 0.
+- Backlink lookup and renames now recognize table aliases such as `[[Draft\|View]]` and skip links in code examples. CLI moves respect the desktop link-update preference. Choosing **Just once** leaves the prompt enabled for the next rename.
+- New `obsidian_base_query` returns a Bases view's filtered, sorted rows and formula columns through the desktop CLI. Writing a `.base` file also checks sort directions and formula references in column and sort lists.
+- New `obsidian_canvas_edit` changes fields on an existing node or edge by ID. A missing ID, invalid field, or dangling edge leaves the original canvas intact.
+
+Verified in Obsidian desktop 1.15.1 on macOS. All 131 automated tests, type checks, and the build passed.
 
 ### 0.2.9
 

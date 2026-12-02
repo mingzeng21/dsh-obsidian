@@ -1,15 +1,44 @@
+import { parser } from '@lezer/markdown'
 import { normalizeVaultPath } from './vault-path.js'
 import { foldCase } from './case-fold.js'
 
-const WIKILINK_RE = /\[\[([^\[\]\n|#]+)(?:#[^\[\]\n|]*)?(?:\|[^\[\]\n]*)?\]\]/g
+// Offsets refer to the original Markdown, including CRLF and table escapes.
+export interface WikiTarget { target: string; from: number; to: number }
+
+export function* wikiTargets(content: string): Generator<WikiTarget> {
+  if (!content.includes('[[')) return
+  const ignored: { from: number; to: number }[] = []
+  parser.parse(content).iterate({
+    enter(node) {
+      if (['CodeBlock', 'FencedCode', 'InlineCode', 'Comment', 'CommentBlock'].includes(node.name)) {
+        ignored.push({ from: node.from, to: node.to })
+        return false
+      }
+    },
+  })
+  const tokens = /%%|\[\[([^\[\]\r\n|#]+?)(?:#[^\[\]\r\n|]*)?(?:\\?\|[^\[\]\r\n]*)?\]\]/g
+  let range = 0
+  let comment = false
+  for (const match of content.matchAll(tokens)) {
+    const start = match.index
+    while (range < ignored.length && ignored[range].to <= start) range++
+    if (range < ignored.length && ignored[range].from < start + match[0].length) continue
+    let backslashes = 0
+    while (content[start - backslashes - 1] === '\\') backslashes++
+    if (backslashes % 2) continue
+    if (match[0] === '%%') {
+      comment = !comment
+      continue
+    }
+    const target = match[1].trim()
+    if (comment || !target) continue
+    const from = start + 2 + match[1].indexOf(target)
+    yield { target, from, to: from + target.length }
+  }
+}
 
 export function extractLinkTargets(content: string): string[] {
-  const targets = new Set<string>()
-  for (const match of content.matchAll(WIKILINK_RE)) {
-    const target = match[1].trim()
-    if (target) targets.add(target)
-  }
-  return [...targets]
+  return [...new Set(Array.from(wikiTargets(content), link => link.target))]
 }
 
 export function noteTitleFromPath(filePath: string): string {

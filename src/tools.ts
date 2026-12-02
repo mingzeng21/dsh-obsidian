@@ -183,7 +183,7 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
       },
       render: (_args: any, value: any) => [{ type: 'text', text: `Moved ${value.from} to ${value.to}${value.linksUpdated ? ' (links updated)' : ''}` }],
     },
-    execute: (args) => access.move(args.from, args.to),
+    execute: (args, execution) => access.move(args.from, args.to, execution.signal),
   })))
 
   unregister.push(ctx.tools.register(defineTool({
@@ -270,6 +270,38 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
         : [{ type: 'text', text: value.map((t: any) => `${t.tag} (${t.count})`).join('\n') }],
     },
     execute: (args, execution) => access.listTags({ dir: args.dir }, execution.signal),
+  })))
+  if (access.queryBase) {
+    const query = access.queryBase.bind(access)
+    unregister.push(ctx.tools.register(defineTool({
+      name: 'obsidian_base_query',
+      description: 'Query a Bases view in Obsidian and return its filtered, sorted rows and computed columns.',
+      parameters: {
+        path: { type: 'string', required: true, description: 'Vault-relative .base path.' },
+        view: { type: 'string', description: 'Exact view name. Defaults to the first view.' },
+      },
+      output: {
+        schema: { type: 'array', items: { type: 'json' } },
+        render: (_args, rows) => [{ type: 'text', text: JSON.stringify(rows) }],
+      },
+      execute: (args, execution) => query(args.path, args.view, execution.signal),
+    })))
+  }
+  unregister.push(ctx.tools.register(defineTool({
+    name: 'obsidian_canvas_edit',
+    description: 'Edit an existing Canvas node or edge by ID. Supply only the fields to change.',
+    parameters: {
+      path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
+      id: { type: 'string', required: true, description: 'Existing node or edge ID.' },
+      changes: { type: 'json', required: true, description: 'Object of fields, e.g. {"text":"Final review"}, {"x":240}, or {"toNode":"other-id","label":"Next"}. ID and type are fixed.' },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: false, properties: {
+        path: { type: 'string', required: true }, id: { type: 'string', required: true },
+      } },
+      render: (_args, result) => [{ type: 'text', text: `Updated ${result.id} in ${result.path}` }],
+    },
+    execute: (args) => access.editCanvas(args.path, args.id, args.changes),
   })))
   return () => { for (const remove of unregister.reverse()) remove() }
 }

@@ -30,13 +30,13 @@ const fakeAccess = {
 } as unknown as VaultAccess
 
 describe('registerTools', () => {
-  it('registers the expected 12 obsidian tools', () => {
+  it('registers the expected 13 filesystem obsidian tools', () => {
     const { ctx, registered } = fakeCtx()
     registerTools(ctx, fakeAccess)
     expect(registered.map((d) => d.name)).toEqual([
       'obsidian_list', 'obsidian_search', 'obsidian_read', 'obsidian_frontmatter',
       'obsidian_backlinks', 'obsidian_write', 'obsidian_append', 'obsidian_move', 'obsidian_delete',
-      'obsidian_set_property', 'obsidian_delete_property', 'obsidian_tags',
+      'obsidian_set_property', 'obsidian_delete_property', 'obsidian_tags', 'obsidian_canvas_edit',
     ])
   })
 
@@ -71,6 +71,33 @@ describe('registerTools', () => {
         expect(await call('obsidian_read', { path })).toMatchObject({ content: updated })
       }
       expect(await call('obsidian_list', {})).toEqual([])
+    } finally {
+      await rm(vault, { recursive: true, force: true })
+    }
+  })
+
+  it('edits concurrent Canvas items without losing fields or replacing the file on invalid input', async () => {
+    const vault = await mkdtemp(path.join(os.tmpdir(), 'vault-'))
+    try {
+      const { ctx, registered } = fakeCtx()
+      const access = new FsAccess(vault, [])
+      registerTools(ctx, access)
+      const file = 'board.canvas'
+      const node = { id: 'a', type: 'text', text: 'Old', x: 0, y: 0, width: 100, height: 100, extra: true }
+      const edge = { id: 'e', fromNode: 'a', toNode: 'b' }
+      const board = { extra: { version: 2 }, nodes: [node, { ...node, id: 'b' }], edges: [edge] }
+      await access.write(file, JSON.stringify(board))
+      const tool = registered.find(tool => tool.name === 'obsidian_canvas_edit')
+      const edit = (id: string, changes: object) => tool.execute({ path: file, id, changes })
+      await Promise.all([edit('a', { text: 'New' }), edit('e', { label: 'Go' })])
+      const { content } = await access.read(file)
+      expect(JSON.parse(content)).toEqual({ ...board, nodes: [{ ...node, text: 'New' }, board.nodes[1]], edges: [{ ...edge, label: 'Go' }] })
+      for (const [id, changes] of [['missing', { text: 'x' }], ['a', { id: 'c' }], ['e', { toNode: 'missing' }], ['a', { x: '1' }]] as const) {
+        await expect(edit(id, changes)).rejects.toThrow()
+        expect((await access.read(file)).content).toBe(content)
+      }
+      await expect(access.write('bad.base', 'views: [{name: A, type: table, order: [formula.missing]}]')).rejects.toThrow(/Undefined/)
+      await expect(access.write('bad.base', 'views: [{name: A, type: table, sort: [{property: due, direction: desc}]}]')).rejects.toThrow(/sort/)
     } finally {
       await rm(vault, { recursive: true, force: true })
     }
