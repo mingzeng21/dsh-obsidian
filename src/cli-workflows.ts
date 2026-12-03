@@ -544,6 +544,10 @@ export const workflows = {
     description: "Rename the selected or active file in its current folder using desktop link-update settings.",
     parameters: { ...target, name: { type: 'string', required: true, description: 'New file name in the same folder.' } },
   },
+  delete: {
+    description: "Send the selected or active file to trash through the desktop CLI. Set permanent=true to bypass trash.",
+    parameters: { ...target, permanent: { type: 'boolean', description: 'Permanently delete instead of sending to trash.' } },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },

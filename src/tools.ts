@@ -278,7 +278,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
   if (access.workflow) {
     const execute = access.workflow.bind(access)
     // The filesystem tools with these names retain their existing parameters and return types.
-    const existingNames = new Set<Workflow>(['move', 'backlinks', 'read', 'append', 'search', 'tags'])
+    const existingNames = new Set<Workflow>(['delete', 'move', 'backlinks', 'read', 'append', 'search', 'tags'])
     for (const command of Object.keys(workflows) as Workflow[]) {
       const { description, parameters } = workflows[command]
       unregister.push(ctx.tools.register(defineTool({
