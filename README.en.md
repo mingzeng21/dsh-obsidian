@@ -8,7 +8,7 @@ Connect [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`ds
 
 ## What it does
 
-The plugin uses the configured vault or detects one from Obsidian on startup. Its 13 default tools cover note operations, search, backlinks, and Canvas editing. An available, enabled desktop CLI brings the total to 42 tools with desktop note operations, native search, property and tag queries, Bases, daily notes, tasks, and link analysis.
+The plugin uses the configured vault or detects one from Obsidian on startup. Its 13 default tools cover note operations, search, backlinks, and Canvas editing. An available, enabled desktop CLI adds desktop note operations, native search, property and tag queries, Bases, daily notes, tasks, and link analysis.
 
 ## Features
 
@@ -115,6 +115,10 @@ The following tools require an enabled and available desktop CLI. They return na
 | `obsidian_task` | Inspect, complete, reopen, toggle, or set the status of a task by `ref` or a target and line. Example: `{"ref":"Projects/Plan.md:8","done":true}` |
 | `obsidian_links`, `obsidian_unresolved` | List outgoing links for a note or unresolved links across the vault. For unresolved counts and sources use `{"counts":true,"verbose":true,"format":"json"}` |
 | `obsidian_orphans`, `obsidian_deadends` | List files with no incoming or no outgoing links respectively. Supports the native `all` and `total` flags. File coverage follows the desktop index (1.15.1 also lists .txt files by default) |
+
+**Native templates**　List templates, resolve variables, or insert into the active note.
+
+`obsidian_templates`, `obsidian_template_read`, `obsidian_template_insert`
 
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 

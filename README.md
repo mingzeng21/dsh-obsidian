@@ -8,7 +8,7 @@
 
 ## 它能帮你做什么
 
-插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 13 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，共有 42 个工具，可操作桌面当前笔记、原生搜索和正文、查询属性与标签，也可使用 Bases、日记、任务和链接分析。
+插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 13 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，可操作桌面当前笔记、原生搜索和正文、查询属性与标签，也可使用 Bases、日记、任务和链接分析。
 
 ## 特性
 
@@ -115,6 +115,10 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_task` | 用 `ref` 或目标笔记和行号读取、勾选、取消、切换或设置自定义状态。例如 `{"ref":"项目/计划.md:8","done":true}` |
 | `obsidian_links`、`obsidian_unresolved` | 查单篇笔记的出链或全库未解析链接。未解析链接支持次数和来源，例如 `{"counts":true,"verbose":true,"format":"json"}` |
 | `obsidian_orphans`、`obsidian_deadends` | 分别列出无入链、无出链文件。支持原生 `all` 和 `total` 选项，文件范围以桌面索引为准（1.15.1 默认也会列出 .txt 文件） |
+
+**原生模板**　列出模板，读取并展开日期、时间和标题变量，向活动笔记插入模板。
+
+`obsidian_templates`, `obsidian_template_read`, `obsidian_template_insert`
 
 所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
 

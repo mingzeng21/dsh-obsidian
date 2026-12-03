@@ -39,6 +39,26 @@ const search = {
 } as const
 
 export const workflows = {
+  templates: {
+    description: "List templates",
+    parameters: {
+      total: total,
+    },
+  },
+  'template:read': {
+    description: "Read template content",
+    parameters: {
+      name: { type: 'string', required: true, description: "Template name" },
+      resolve: { type: 'boolean', description: "Resolve template variables" },
+      title: { type: 'string', description: "Title for variable resolution" },
+    },
+  },
+  'template:insert': {
+    description: "Insert template into active file",
+    parameters: {
+      name: { type: 'string', required: true, description: "Template name" },
+    },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
