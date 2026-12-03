@@ -90,7 +90,7 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 | `obsidian_backlinks` | Find notes linking to a note via `[[wikilinks]]` |
 | `obsidian_write` | Create or overwrite a Markdown, Canvas, or Bases file with its full contents. Creates parent directories |
 | `obsidian_canvas_edit` | Edit fields of an existing node or edge by ID, e.g. `{"path":"Review.canvas","id":"review","changes":{"text":"Ready for review"}}` |
-| `obsidian_base_query` | Query filtered, sorted rows and computed columns through the desktop CLI, e.g. `{"path":"Projects.base","view":"In review"}`. Omit `view` for the first view |
+| `obsidian_base_query` | Query filtered, sorted rows and computed columns through the desktop CLI, e.g. `{"path":"Projects.base","view":"In review"}`. Omit `view` for the first view. Select by `{"file":"Projects.base"}`, vault path or active Base. Get JSON rows by default or request native `csv`, `tsv`, `md` or `paths` text |
 | `obsidian_append` | Append text to the end of a note |
 | `obsidian_move` | Move or rename a note. Filesystem mode preserves table aliases and skips code examples. CLI mode uses the desktop link-update preference |
 | `obsidian_delete` | Trash a note into `.trash/` (reversible, never permanently deletes) |

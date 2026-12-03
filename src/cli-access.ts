@@ -4,7 +4,7 @@ import { mkdir, readFile, realpath, stat } from 'node:fs/promises'
 import { FsAccess } from './fs-access.js'
 import { run } from './spawn.js'
 import { guardPath, normalizeVaultPath } from './vault-path.js'
-import type { FrontmatterData, MoveResult } from './access.js'
+import type { BaseQueryTarget, FrontmatterData, MoveResult } from './access.js'
 import type { JsonValue } from './json-value.js'
 
 function cliError(output: string): string | undefined {
@@ -123,13 +123,18 @@ export class CliAccess extends FsAccess {
     return { from: oldPath, to: newPath, linksUpdated }
   }
 
-  async queryBase(notePath: string, view?: string, signal?: AbortSignal): Promise<JsonValue[]> {
-    const base = guardPath(this.vaultRoot, notePath)
-    if (path.extname(base).toLowerCase() !== '.base') throw new Error('Expected a .base file')
+  async queryBase(target: string | BaseQueryTarget, view?: string, signal?: AbortSignal): Promise<JsonValue[] | string> {
+    const { path: basePath, file, format = 'json' } = typeof target === 'string' ? { path: target } : target
+    const [, ...selection] = workflowArgs(this.vaultRoot, 'file', { path: basePath, file })
+    if (basePath && path.extname(basePath).toLowerCase() !== '.base') throw new Error('Expected a .base file')
     await this.checkVault(signal)
-    const args = ['base:query', `path=${normalizeVaultPath(path.relative(this.vaultRoot, base))}`, 'format=json']
+    const args = ['base:query', ...selection, `format=${format}`]
     if (view !== undefined) args.push(`view=${view}`)
-    const output = await this.command(args, signal)
+    const { stdout, stderr } = await this.invoke(args, signal)
+    const error = cliError(stderr) ?? /^(?:Error: |Command .+ not found\b)[^\r\n]*/i.exec(stdout)?.[0]
+    if (error) throw new Error(error)
+    if (format !== 'json') return stdout
+    const output = stdout.trim()
     if (!output.startsWith('[')) throw new Error(`Obsidian base:query: ${output || 'empty response'}`)
     const rows: unknown = JSON.parse(output)
     if (!Array.isArray(rows) || !rows.every(row => row !== null && typeof row === 'object' && !Array.isArray(row))) {

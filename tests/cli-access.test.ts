@@ -84,6 +84,13 @@ describe('CliAccess', () => {
     expect(run).toHaveBeenLastCalledWith('obsidian', [`vault=${path.basename(tmp)}`, 'base:query', 'path=notes/Projects.base', 'format=json', 'view=进行中'], { cwd: tmp, signal })
   })
 
+  it('preserves native text output and rejects conflicting Base selectors', async () => {
+    const csv = 'File,Status\r\nNote,Done\r\n'
+    vi.mocked(run).mockResolvedValueOnce(ok(csv))
+    expect(await access.queryBase({ file: 'Board', format: 'csv' }, 'Review')).toBe(csv)
+    await expect(access.queryBase({ file: 'Board', path: 'Other.base' })).rejects.toThrow(/Choose only one/)
+  })
+
   it('distinguishes an empty view from a missing one', async () => {
     vi.mocked(run).mockResolvedValueOnce(ok('[]')).mockResolvedValueOnce(ok(tmp)).mockResolvedValueOnce(ok('Error: View not found'))
     expect(await access.queryBase('a.base')).toEqual([])

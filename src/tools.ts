@@ -4,7 +4,7 @@ import { registerHeadless } from './headless.js'
 import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { VaultAccess } from './access.js'
+import { baseFormats, type VaultAccess } from './access.js'
 
 export function registerTools(ctx: Context, access: VaultAccess, companions: readonly string[] = []): () => void {
   const unregister: Array<() => void> = []
@@ -295,14 +295,16 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
       name: 'obsidian_base_query',
       description: 'Query a Bases view in Obsidian and return its filtered, sorted rows and computed columns.',
       parameters: {
-        path: { type: 'string', required: true, description: 'Vault-relative .base path.' },
+        path: { type: 'string', description: 'Exact vault-relative .base path. Omit both targets to query the active Base.' },
+        file: { type: 'string', description: 'Base file name including .base, e.g. Board.base.' },
+        format: { type: 'string', enum: baseFormats, description: 'JSON rows (default), or native CSV, TSV, Markdown or paths text.' },
         view: { type: 'string', description: 'Exact view name. Defaults to the first view.' },
       },
       output: {
-        schema: { type: 'array', items: { type: 'json' } },
-        render: (_args, rows) => [{ type: 'text', text: JSON.stringify(rows) }],
+        schema: { oneOf: [{ type: 'array', items: { type: 'json' } }, { type: 'string' }] },
+        render: (_args, result) => [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }],
       },
-      execute: (args, execution) => query(args.path, args.view, execution.signal),
+      execute: (args, execution) => query({ path: args.path, file: args.file, format: args.format }, args.view, execution.signal),
     })))
   }
   unregister.push(ctx.tools.register(defineTool({

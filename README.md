@@ -90,7 +90,7 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_backlinks` | 找出链接到某篇笔记的笔记（`[[wikilink]]`） |
 | `obsidian_write` | 用完整内容创建或覆盖 Markdown、Canvas 或 Bases 文件，自动创建父目录 |
 | `obsidian_canvas_edit` | 按 ID 修改现有节点或连线的指定字段，例如 `{"path":"评审.canvas","id":"review","changes":{"text":"等待验收"}}` |
-| `obsidian_base_query` | 用桌面 CLI 查询指定视图，返回筛选、排序和公式计算后的行。例如 `{"path":"项目.base","view":"待评审"}`。省略 `view` 时查询第一个视图 |
+| `obsidian_base_query` | 用桌面 CLI 查询指定视图，返回筛选、排序和公式计算后的行。例如 `{"path":"项目.base","view":"待评审"}`。省略 `view` 时查询第一个视图。可用 `{"file":"项目.base"}`、库内路径或活动 Base 查询；默认返回 JSON 行，`format` 还支持 `csv`、`tsv`、`md`、`paths` 文本 |
 | `obsidian_append` | 向笔记末尾追加内容 |
 | `obsidian_move` | 移动或重命名笔记。文件系统模式保留表格别名并跳过代码示例，CLI 模式遵循桌面端的链接更新设置 |
 | `obsidian_delete` | 把笔记移入 `.trash/`（可逆，绝不永久删除） |
