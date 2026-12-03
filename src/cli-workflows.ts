@@ -520,6 +520,10 @@ export const workflows = {
     description: "List all Bases files in the selected vault.",
     parameters: {},
   },
+  backlinks: {
+    description: "Read backlinks from the desktop link index for the selected or active file.",
+    parameters: { ...target, counts, total, format },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },

@@ -102,6 +102,7 @@ describe('native desktop tools', () => {
   it.each([
     ['obsidian_files', { folder: 'notes', ext: 'md', total: true }, ["files","folder=notes","ext=md","total"]],
     ['obsidian_bases', {}, ["bases"]],
+    ['obsidian_cli_backlinks', { file: 'one', counts: true, format: 'json' }, ["backlinks","file=one","counts","format=json"]],
     ['obsidian_open', { path: 'notes\\one.md', newtab: true }, ['open', 'path=notes/one.md', 'newtab']],
     ['obsidian_cli_search', { path: '.', query: 'Case Sensitive', case: true }, ['search', 'query=Case Sensitive', 'case']],
     ['obsidian_cli_append', { path: 'notes/one.md', heading: 'Project', content: 'A=B' }, ['append', 'path=notes/one.md', 'heading=Project', 'content=A=B']],
