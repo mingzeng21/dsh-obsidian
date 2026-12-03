@@ -39,6 +39,149 @@ const search = {
 } as const
 
 export const workflows = {
+  commands: {
+    description: "List available commands",
+    parameters: {
+      filter: { type: 'string', description: "Filter by ID prefix" },
+    },
+  },
+  command: {
+    description: "Execute an Obsidian command",
+    parameters: {
+      id: { type: 'string', required: true, description: "Command ID to execute" },
+    },
+  },
+  hotkeys: {
+    description: "List hotkeys",
+    parameters: {
+      total: total,
+      verbose: { type: 'boolean', description: "Show if hotkey is custom" },
+      format: format,
+      all: { type: 'boolean', description: "Include commands without hotkeys" },
+    },
+  },
+  hotkey: {
+    description: "Get hotkey for a command",
+    parameters: {
+      id: { type: 'string', required: true, description: "Command ID" },
+      verbose: { type: 'boolean', description: "Show if custom or default" },
+    },
+  },
+  plugins: {
+    description: "List installed plugins",
+    parameters: {
+      filter: { type: 'string', enum: ['core', 'community'], description: "Filter by plugin type" },
+      versions: { type: 'boolean', description: "Include version numbers" },
+      format: format,
+    },
+  },
+  'plugins:enabled': {
+    description: "List enabled plugins",
+    parameters: {
+      filter: { type: 'string', enum: ['core', 'community'], description: "Filter by plugin type" },
+      versions: { type: 'boolean', description: "Include version numbers" },
+      format: format,
+    },
+  },
+  plugin: {
+    description: "Get plugin info",
+    parameters: {
+      id: { type: 'string', required: true, description: "Plugin ID" },
+    },
+  },
+  'plugin:enable': {
+    description: "Enable a plugin",
+    parameters: {
+      id: { type: 'string', required: true, description: "Plugin ID" },
+      filter: { type: 'string', enum: ['core', 'community'], description: "Plugin type" },
+    },
+  },
+  'plugin:disable': {
+    description: "Disable a plugin",
+    parameters: {
+      id: { type: 'string', required: true, description: "Plugin ID" },
+      filter: { type: 'string', enum: ['core', 'community'], description: "Plugin type" },
+    },
+  },
+  'plugin:install': {
+    description: "Install a community plugin",
+    parameters: {
+      id: { type: 'string', required: true, description: "Plugin ID" },
+      enable: { type: 'boolean', description: "Enable after install" },
+    },
+  },
+  'plugin:uninstall': {
+    description: "Uninstall a community plugin",
+    parameters: {
+      id: { type: 'string', required: true, description: "Plugin ID" },
+    },
+  },
+  'plugins:restrict': {
+    description: "Toggle or check restricted mode",
+    parameters: {
+      on: { type: 'boolean', description: "Enable restricted mode" },
+      off: { type: 'boolean', description: "Disable restricted mode" },
+    },
+  },
+  themes: {
+    description: "List installed themes",
+    parameters: {
+      versions: { type: 'boolean', description: "Include version numbers" },
+    },
+  },
+  theme: {
+    description: "Show active theme or get info",
+    parameters: {
+      name: { type: 'string', description: "Theme name for details" },
+    },
+  },
+  'theme:set': {
+    description: "Set active theme",
+    parameters: {
+      name: { type: 'string', required: true, description: "Theme name (empty for default)" },
+    },
+  },
+  'theme:install': {
+    description: "Install a community theme",
+    parameters: {
+      name: { type: 'string', required: true, description: "Theme name" },
+      enable: { type: 'boolean', description: "Activate after install" },
+    },
+  },
+  'theme:uninstall': {
+    description: "Uninstall a theme",
+    parameters: {
+      name: { type: 'string', required: true, description: "Theme name" },
+    },
+  },
+  snippets: {
+    description: "List installed CSS snippets",
+    parameters: {},
+  },
+  'snippets:enabled': {
+    description: "List enabled CSS snippets",
+    parameters: {},
+  },
+  'snippet:enable': {
+    description: "Enable a CSS snippet",
+    parameters: {
+      name: { type: 'string', required: true, description: "Snippet name" },
+    },
+  },
+  'snippet:disable': {
+    description: "Disable a CSS snippet",
+    parameters: {
+      name: { type: 'string', required: true, description: "Snippet name" },
+    },
+  },
+  reload: {
+    description: "Reload the vault",
+    parameters: {},
+  },
+  restart: {
+    description: "Restart the app",
+    parameters: {},
+  },
   history: {
     description: "List file history versions",
     parameters: {
@@ -350,6 +493,9 @@ export function workflowArgs(vaultRoot: string, command: Workflow, args: Workflo
     if (value === undefined || value === false) continue
     if (value === true) { argv.push(key); continue }
     let text = String(value)
+    const componentName = (key === 'id' && command.startsWith('plugin:')) ||
+      (key === 'name' && /^(?:theme|snippet):/.test(command))
+    if (componentName && (/[\\/]/.test(text) || text === '..' || text === '.')) throw new Error('Expected a component name, not a path')
     if (command === 'web' && key === 'url' && !['http:', 'https:'].includes(new URL(text).protocol)) {
       throw new Error('Web viewer requires an HTTP or HTTPS URL')
     }
