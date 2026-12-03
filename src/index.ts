@@ -30,13 +30,13 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-function registerVaultTools(ctx: Context, { vaultRoot, access }: AccessSetup, workspaceOnly?: boolean): () => void {
-  if (!workspaceOnly) return registerTools(ctx, access)
+function registerVaultTools(ctx: Context, { vaultRoot, access, companions }: AccessSetup, workspaceOnly?: boolean): () => void {
+  if (!workspaceOnly) return registerTools(ctx, access, companions)
 
   const registrations = new Map<Agent, () => void>()
   const registerForAgent = (agent: Agent) => {
     if (registrations.has(agent) || !isWorkspaceInVault(vaultRoot, agent.session.header.cwd)) return
-    registrations.set(agent, registerTools(agent.ctx, access))
+    registrations.set(agent, registerTools(agent.ctx, access, companions))
   }
   const onCreated = ctx.on('agent/created', ({ agent }) => {
     registerForAgent(agent)

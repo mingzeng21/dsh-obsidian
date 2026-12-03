@@ -140,6 +140,12 @@ The following tools require an enabled and available desktop CLI. They return na
 
 `obsidian_plugin_reload`, `obsidian_dev_debug`, `obsidian_dev_screenshot`, `obsidian_dev_dom`, `obsidian_dev_css`, `obsidian_dev_console`, `obsidian_dev_errors`
 
+**Desktop Sync and Publish**　Pause or resume Sync, inspect status and deleted files, preview Publish changes, publish or withdraw files. Requires the relevant subscription.
+
+`obsidian_sync`, `obsidian_sync_status`, `obsidian_sync_deleted`, `obsidian_publish_site`, `obsidian_publish_status`, `obsidian_publish_list`, `obsidian_publish_add`, `obsidian_publish_remove`, `obsidian_publish_open`
+
+**Headless Sync and Publish**　Install the official `obsidian-headless` CLI, sign in with `ob login` in your terminal and reload the plugin. When `ob` is available, `obsidian_headless_*` works independently of the desktop CLI. Tool names mirror subcommands with hyphens replaced by underscores, e.g. `obsidian_headless_sync_status`, `obsidian_headless_sync`, and `obsidian_headless_publish`. Publishing defaults to a dry run; pass `yes:true` to publish. Complete interactive encrypted-vault setup in your terminal.
+
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 
 ## Safety

@@ -1,5 +1,5 @@
 import { detectVaultRootFromAppConfig, resolveVaultRoot } from './vault-path.js'
-import { run } from './spawn.js'
+import { binaryAvailable, run } from './spawn.js'
 import { FsAccess } from './fs-access.js'
 import { CliAccess } from './cli-access.js'
 import type { VaultAccess } from './access.js'
@@ -22,6 +22,7 @@ export interface AccessConfig {
 export interface AccessSetup {
   vaultRoot: string
   access: VaultAccess
+  companions?: readonly string[]
 }
 
 export interface SetupDeps {
@@ -37,5 +38,6 @@ export async function setupAccess(
   const vaultRoot = resolveVaultRoot(config.vaultPath, detected)
   const useCli = config.useCli && (await deps.cliAvailable())
   const access = useCli ? new CliAccess(vaultRoot, config.excludeDirs) : new FsAccess(vaultRoot, config.excludeDirs)
-  return { vaultRoot, access }
+  const companions = await Promise.all(['ob'].map(async tool => (await binaryAvailable(tool)) ? tool : undefined))
+  return { vaultRoot, access, companions: companions.filter(tool => tool !== undefined) }
 }

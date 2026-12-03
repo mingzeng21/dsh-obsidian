@@ -140,6 +140,12 @@ dsh plugin --profile web remove dsh-obsidian
 
 `obsidian_plugin_reload`, `obsidian_dev_debug`, `obsidian_dev_screenshot`, `obsidian_dev_dom`, `obsidian_dev_css`, `obsidian_dev_console`, `obsidian_dev_errors`
 
+**桌面同步和发布**　暂停或恢复同步、查看状态及删除记录、预览发布变更、发布或撤下文件。需要相应订阅。
+
+`obsidian_sync`, `obsidian_sync_status`, `obsidian_sync_deleted`, `obsidian_publish_site`, `obsidian_publish_status`, `obsidian_publish_list`, `obsidian_publish_add`, `obsidian_publish_remove`, `obsidian_publish_open`
+
+**无桌面 Sync 与 Publish**　安装官方 `obsidian-headless`，在自己的终端用 `ob login` 登录，再加载插件。检测到 `ob` 后即可使用 `obsidian_headless_*`，无需桌面 CLI。工具名对应 `ob` 子命令，将连字符换为下划线。例：`obsidian_headless_sync_status`、`obsidian_headless_sync`、`obsidian_headless_publish`。发布默认预览，传 `yes:true` 才实际发布。加密库如需输入密码，请在终端完成首次绑定。
+
 所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
 
 ## 安全性

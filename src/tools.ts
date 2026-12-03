@@ -1,9 +1,10 @@
+import { registerHeadless } from './headless.js'
 import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { VaultAccess } from './access.js'
 
-export function registerTools(ctx: Context, access: VaultAccess): () => void {
+export function registerTools(ctx: Context, access: VaultAccess, companions: readonly string[] = []): () => void {
   const unregister: Array<() => void> = []
   unregister.push(ctx.tools.register(defineTool({
     name: 'obsidian_list',
@@ -318,5 +319,6 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
     },
     execute: (args) => access.editCanvas(args.path, args.id, args.changes),
   })))
+  if (companions.includes('ob')) unregister.push(...registerHeadless(ctx, access.vaultRoot))
   return () => { for (const remove of unregister.reverse()) remove() }
 }

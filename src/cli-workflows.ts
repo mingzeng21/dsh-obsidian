@@ -39,6 +39,64 @@ const search = {
 } as const
 
 export const workflows = {
+  sync: {
+    description: "Pause or resume sync",
+    parameters: {
+      on: { type: 'boolean', description: "Resume sync" },
+      off: { type: 'boolean', description: "Pause sync" },
+    },
+  },
+  'sync:status': {
+    description: "Show sync status",
+    parameters: {},
+  },
+  'sync:deleted': {
+    description: "List deleted files in sync",
+    parameters: {
+      total: total,
+    },
+  },
+  'publish:site': {
+    description: "Show publish site info",
+    parameters: {},
+  },
+  'publish:status': {
+    description: "List publish changes",
+    parameters: {
+      total: total,
+      new: { type: 'boolean', description: "Show new files only" },
+      changed: { type: 'boolean', description: "Show changed files only" },
+      deleted: { type: 'boolean', description: "Show deleted files only" },
+    },
+  },
+  'publish:list': {
+    description: "List published files",
+    parameters: {
+      total: total,
+    },
+  },
+  'publish:add': {
+    description: "Publish a file or all changed files",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      changed: { type: 'boolean', description: "Publish all changed files" },
+    },
+  },
+  'publish:remove': {
+    description: "Unpublish a file",
+    parameters: {
+      file: target.file,
+      path: target.path,
+    },
+  },
+  'publish:open': {
+    description: "Open file on published site",
+    parameters: {
+      file: target.file,
+      path: target.path,
+    },
+  },
   'plugin:reload': {
     description: "Reload a plugin (for developers)",
     parameters: {
