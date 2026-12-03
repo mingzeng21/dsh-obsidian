@@ -34,6 +34,13 @@ export class CliAccess extends FsAccess {
   async workflow(command: Workflow, args: WorkflowArgs, signal?: AbortSignal): Promise<string> {
     const argv = workflowArgs(this.vaultRoot, command, args)
     await this.checkVault(signal)
+    if (command === 'vault:open') {
+      // vault:open is TUI-only. The documented open URI also focuses an already-open vault.
+      const uri = 'obsidian://open?vault=' + encodeURIComponent(String(args.name))
+      if (process.platform === 'win32') await run('rundll32.exe', ['url.dll,FileProtocolHandler', uri], { signal })
+      else await run(process.platform === 'darwin' ? 'open' : 'xdg-open', [uri], { signal })
+      return 'Requested desktop vault: ' + args.name
+    }
     const { stdout, stderr } = await this.invoke(argv, signal)
     const response = stdout.trimEnd()
     const stderrError = cliError(stderr)

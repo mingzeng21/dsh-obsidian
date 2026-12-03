@@ -157,6 +157,12 @@ describe('native desktop tools', () => {
     await expect(call('obsidian_property_read', { name: 'message', path: note })).rejects.toThrow(/not found/)
   })
 
+  it('opens another vault using one URI-encoded argument', async () => {
+    vi.mocked(run).mockResolvedValueOnce(ok(''))
+    await call('obsidian_vault_open', { name: 'A & B' })
+    expect(vi.mocked(run).mock.lastCall?.[1].at(-1)).toBe('obsidian://open?vault=A%20%26%20B')
+  })
+
   it('reads an active note whose body looks like a CLI error', async () => {
     await writeFile(path.join(tmp, note), 'Error: markdown')
     vi.mocked(run).mockResolvedValueOnce(ok('Error: markdown\n')).mockResolvedValueOnce(ok('path\t' + note + '\nname\tone'))

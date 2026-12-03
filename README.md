@@ -124,6 +124,10 @@ dsh plugin --profile web remove dsh-obsidian
 
 `obsidian_outline`, `obsidian_wordcount`, `obsidian_folder`, `obsidian_folders`
 
+**库、书签和工作区**　查看或打开已注册的库，列出或添加书签、操作标签页和布局、查看最近文件，使用网页查看器打开 URL。
+
+`obsidian_vault_open`, `obsidian_vault`, `obsidian_vaults`, `obsidian_bookmarks`, `obsidian_bookmark`, `obsidian_workspace`, `obsidian_workspaces`, `obsidian_workspace_save`, `obsidian_workspace_load`, `obsidian_workspace_delete`, `obsidian_tabs`, `obsidian_tab_open`, `obsidian_recents`, `obsidian_web`
+
 所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
 
 ## 安全性

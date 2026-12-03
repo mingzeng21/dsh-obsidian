@@ -39,6 +39,99 @@ const search = {
 } as const
 
 export const workflows = {
+  'vault:open': {
+    description: 'Open or focus a registered desktop vault by name or ID using Obsidian URI. DSH remains bound to its configured vault.',
+    parameters: { name: { type: 'string', required: true, description: 'Registered vault name or ID.' } },
+  },
+  vault: {
+    description: "Show vault info",
+    parameters: {
+      info: { type: 'string', enum: ['name', 'path', 'files', 'folders', 'size'], description: "Return specific info only" },
+    },
+  },
+  vaults: {
+    description: "List known vaults",
+    parameters: {
+      total: total,
+      verbose: { type: 'boolean', description: "Include vault paths" },
+    },
+  },
+  bookmarks: {
+    description: "List bookmarks",
+    parameters: {
+      total: total,
+      verbose: { type: 'boolean', description: "Include bookmark types" },
+      format: format,
+    },
+  },
+  bookmark: {
+    description: "Add a bookmark",
+    parameters: {
+      file: { type: 'string', description: "File to bookmark" },
+      subpath: { type: 'string', description: "Subpath (heading or block) within file" },
+      folder: folder,
+      search: { type: 'string', description: "Search query to bookmark" },
+      url: { type: 'string', description: "URL to bookmark" },
+      title: { type: 'string', description: "Bookmark title" },
+    },
+  },
+  workspace: {
+    description: "Show workspace tree",
+    parameters: {
+      ids: { type: 'boolean', description: "Include workspace item IDs" },
+    },
+  },
+  workspaces: {
+    description: "List saved workspaces",
+    parameters: {
+      total: total,
+    },
+  },
+  'workspace:save': {
+    description: "Save current layout as workspace",
+    parameters: {
+      name: { type: 'string', description: "Workspace name" },
+    },
+  },
+  'workspace:load': {
+    description: "Load a saved workspace",
+    parameters: {
+      name: { type: 'string', required: true, description: "Workspace name" },
+    },
+  },
+  'workspace:delete': {
+    description: "Delete a saved workspace",
+    parameters: {
+      name: { type: 'string', required: true, description: "Workspace name" },
+    },
+  },
+  tabs: {
+    description: "List open tabs",
+    parameters: {
+      ids: { type: 'boolean', description: "Include tab IDs" },
+    },
+  },
+  'tab:open': {
+    description: "Open a new tab",
+    parameters: {
+      group: { type: 'string', description: "Tab group ID" },
+      file: { type: 'string', description: "File to open" },
+      view: { type: 'string', description: "View type to open" },
+    },
+  },
+  recents: {
+    description: "List recently opened files",
+    parameters: {
+      total: total,
+    },
+  },
+  web: {
+    description: "Open URL in Web viewer",
+    parameters: {
+      url: { type: 'string', required: true, description: "URL to open" },
+      newtab: { type: 'boolean', description: "Open in new tab" },
+    },
+  },
   outline: {
     description: "Show headings for the current file",
     parameters: {
@@ -182,6 +275,9 @@ export function workflowArgs(vaultRoot: string, command: Workflow, args: Workflo
     if (value === undefined || value === false) continue
     if (value === true) { argv.push(key); continue }
     let text = String(value)
+    if (command === 'web' && key === 'url' && !['http:', 'https:'].includes(new URL(text).protocol)) {
+      throw new Error('Web viewer requires an HTTP or HTTPS URL')
+    }
     if (key === 'ref') {
       const match = /^(.+):([1-9]\d*)$/u.exec(text)
       if (!match) throw new Error('Expected a vault-relative ref in path:line form')

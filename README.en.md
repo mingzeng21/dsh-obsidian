@@ -124,6 +124,10 @@ The following tools require an enabled and available desktop CLI. They return na
 
 `obsidian_outline`, `obsidian_wordcount`, `obsidian_folder`, `obsidian_folders`
 
+**Vaults, bookmarks and workspaces**　Inspect or open registered vaults, manage bookmarks, tabs and layouts, list recent files and open URLs in Web viewer.
+
+`obsidian_vault_open`, `obsidian_vault`, `obsidian_vaults`, `obsidian_bookmarks`, `obsidian_bookmark`, `obsidian_workspace`, `obsidian_workspaces`, `obsidian_workspace_save`, `obsidian_workspace_load`, `obsidian_workspace_delete`, `obsidian_tabs`, `obsidian_tab_open`, `obsidian_recents`, `obsidian_web`
+
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 
 ## Safety
