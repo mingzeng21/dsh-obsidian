@@ -106,6 +106,7 @@ The following tools require an enabled and available desktop CLI. They return na
 | `obsidian_bases` | List every `.base` file in the selected vault. |
 | `obsidian_cli_backlinks` | Query indexed backlinks for a file or the active note, with counts, totals and JSON, TSV or CSV output. |
 | `obsidian_property_set` | Set a property by file name, path or active note. Pass the CLI value as a string and optionally select `text`, `list`, `number`, `checkbox`, `date` or `datetime`. |
+| `obsidian_property_remove` | Remove one property from a selected or active note. |
 | `obsidian_file`, `obsidian_cli_read` | Inspect desktop file info or read contents. Omit the target for the active note, or pass `file` or `path` |
 | `obsidian_open`, `obsidian_create` | Open or create a note. Open in a new tab with `{"path":"Projects/Plan.md","newtab":true}`; add `open:true` to open after creation |
 | `obsidian_cli_search`, `obsidian_search_context`, `obsidian_search_open` | Get matching files, get matching lines, or open the desktop search view. The first two accept a folder, case sensitivity and a file limit, e.g. `{"query":"TokenBlue","path":"Projects","case":true,"format":"json"}` |

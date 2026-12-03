@@ -532,6 +532,10 @@ export const workflows = {
       type: { type: 'string', enum: ['text', 'list', 'number', 'checkbox', 'date', 'datetime'], description: 'Native property type.' },
     },
   },
+  'property:remove': {
+    description: "Remove a property from the selected or active note.",
+    parameters: { ...target, name: { type: 'string', required: true, description: 'Property name to remove.' } },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
