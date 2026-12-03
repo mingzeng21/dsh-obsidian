@@ -1,106 +1,68 @@
 # dsh-obsidian
 
-Connect [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) to a local [Obsidian](https://obsidian.md) vault. Because an Obsidian vault is just a folder of Markdown files on disk, your `dsh` agent can search, read, write, move, and trash notes directly — **no MCP server, no OAuth**.
+Work with a local Obsidian vault from DeepSeek Harness (DSH). Ask your agent to organize Markdown notes, update properties, or edit a Canvas. Connect the Obsidian desktop CLI to query Bases views and work with daily notes and tasks.
 
-[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Node: >=22.12.0](https://img.shields.io/badge/Node-%3E%3D22.12.0-339933.svg)](https://nodejs.org) [![dsh: v0.2.3-alpha.3 verified](https://img.shields.io/badge/dsh-v0.2.3--alpha.3%20verified-2ea44f.svg)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
+[中文](README.md) | English · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Obsidian](https://obsidian.md)
 
-[中文](README.md) | English
+[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Node: >=22.12.0](https://img.shields.io/badge/Node-%3E%3D22.12.0-339933.svg)](https://nodejs.org)
 
-## What it does
+## Quick start
 
-The plugin uses the configured vault or detects one from Obsidian on startup. Its 15 default tools cover note operations, search, backlinks, and Canvas editing. An available, enabled desktop CLI adds desktop note operations, native search, property and tag queries, Bases, daily notes, tasks, and link analysis.
-
-## Features
-
-- **Canvas editing by ID.** Ask your agent to draw a review workflow, then change one node's text or one edge's label. The plugin validates the nodes and edges before saving and preserves other fields and layer order.
-- **Bases view queries.** Create a project table, then ask which projects are awaiting review. With `useCli` enabled and the vault open in Obsidian desktop, the agent can query a named view and return rows in the order and with the formula values computed by Obsidian.
-- **Zero server** — reads/writes the vault filesystem directly; no Local REST API community plugin, no standing MCP server.
-- **Safe by default** — deletes move notes into `.trash/` (reversible), paths can't escape the vault root, and `.obsidian/` is never touched.
-
-## How it works
-
-```text
-dsh agent calls obsidian_* tools
-   │
-   ▼
-VaultAccess interface
-   ├─ FsAccess (default) — vault files, note properties, and Markdown links
-   └─ CliAccess (when enabled) — desktop notes and search, properties and tags, moves, Bases, daily notes, tasks, and link analysis
-```
-
-The configured `vaultPath` takes precedence over auto-detection from `obsidian.json`. With `useCli` enabled, the plugin checks the desktop vault path before delegating property changes, moves, Bases queries, daily notes, tasks, and link analysis. Filesystem mode also handles property changes and link updates. Property operations read the file back to verify the result.
-
-## Install
+Install the plugin in the DSH profile where your agent runs. This example uses `web`. Substitute your own profile if you use a terminal interface.
 
 ```sh
 dsh plugin --profile web add dsh-obsidian
 ```
 
-Replace `web` with the profile you run your agent in (`web`, `headless`, `tui`, …).
+The plugin looks for a vault in Obsidian’s configuration. To choose one explicitly, open **Plugins → dsh-obsidian → obsidian component → Configure**, enter its absolute path in `vaultPath`, and select **Save configuration**. The DSH host log shows which vault it selected.
 
-## Update
+Try this request in a DSH chat.
 
-Re-running `add` pulls the latest (`latest`):
+> List up to five Markdown notes in my vault. Read the first one and show me its title and properties.
 
-```sh
-dsh plugin --profile web add dsh-obsidian
-```
+This reads local files directly. To work with the active note or query a project board, enable the CLI in Obsidian, open the target vault, and turn on `useCli` in the DSH plugin settings. If `obsidian_base_query` is missing, check that `obsidian version` works in the environment running DSH.
 
-Or pin a specific version:
+## Common tasks
 
-```sh
-dsh plugin --profile web add dsh-obsidian@0.2.10
-```
-
-Restart the harness (`dsh web`) or refresh the Web UI after updating; verify with `dsh plugin --profile web list`.
-
-## Uninstall
-
-```sh
-dsh plugin --profile web remove dsh-obsidian
-```
+| Task | Try asking DSH | Requires |
+| --- | --- | --- |
+| Update a project | Set the status of “Projects/Design.md” to “In review” and read it back. | Local vault |
+| Edit a diagram | In “Review.canvas”, change the text of node review to “Awaiting approval” and keep its connections. | Local vault |
+| Query a board | Query the “In review” view of “Projects.base” and show the returned rows in view order. | Desktop CLI |
+| Review daily tasks | List unfinished tasks in today’s daily note with their line numbers. | Desktop CLI and Daily Notes enabled in the vault |
 
 ## Configuration
 
-In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian component → Configure** and select **Save configuration** after editing. Leave `vaultPath` blank to auto-detect a vault. The DSH host log records the resolved path. You can also edit the profile's `cordis.patch.yml`.
+You can also set these values in the profile’s `cordis.patch.yml`.
 
-| Key | Default | Description |
+| Setting | Default | Effect |
 | --- | --- | --- |
-| `vaultPath` | (auto-detected) | Absolute path to the vault; leave empty to auto-detect the currently-open vault from `obsidian.json` |
-| `useCli` | `false` | Enable desktop CLI tools including active notes, native search, body editing, and vault-wide metadata queries |
-| `vaultWorkspaceOnly` | `false` | Expose `obsidian_*` tools only to agents whose session working directory is inside the vault; agents without a working directory receive no tools |
-| `excludeDirs` | `[".obsidian", ".git", ".trash"]` | Directories excluded from search and list |
+| `vaultPath` | Auto-detect | Absolute path to the vault. Use vault-relative paths such as `Projects/Design.md` for note operations. |
+| `useCli` | `false` | Register active-note, Bases query, daily note and other desktop tools when the CLI is available. |
+| `vaultWorkspaceOnly` | `false` | Expose tools only to agents whose working directory is inside the selected vault. |
+| `excludeDirs` | `[".obsidian", ".git", ".trash"]` | Directories skipped by local searches and file listings. |
 
-### Paths and Windows compatibility
+On Windows, `vaultPath` accepts local and UNC paths. Vault-relative file paths accept either slash direction. Filesystem tools return paths with `/`.
 
-- Tool paths are vault-relative and are always returned with `/`; inputs may use either `/` or `\\`.
-- Tool path arguments must be relative. Unix absolute paths, Windows drive-letter paths, and UNC absolute paths are rejected; the configured `vaultPath` may be a local Windows path or a UNC vault root.
-- Windows note identity is case-insensitive and recognizes `.md`, `.MD`, and other case variants; Unix keeps case-sensitive behavior and the existing `.md` semantics.
-- Search removes `\\r` from CRLF lines while preserving Unicode paths and content. `ripgrep` is an optional accelerator: if it is unavailable or fails, the built-in scanner is used automatically.
-- Vault discovery prefers the platform-native `obsidian.json` location (Windows `%APPDATA%`, macOS `Library/Application Support`, Linux `.config`) before trying other known locations. `.exe`/`.cmd` CLI forms are supported and filesystem access remains the fallback.
+## Tool reference
 
-## Tools
+### Local vault
 
-| Tool | Purpose |
-| --- | --- |
-| `obsidian_list` | List files by extension, e.g. `{"ext":"canvas"}` or `{"ext":"base"}`. Defaults to Markdown notes. Supports a subdirectory and result limit |
-| `obsidian_search` | Full-text search with match lines + context (case-insensitive; Windows recognizes mixed-case `.md` extensions) |
-| `obsidian_read` | Read Markdown, Canvas JSON, or Bases YAML by path. Returns note frontmatter when present |
-| `obsidian_frontmatter` | Read only a note's YAML properties |
-| `obsidian_backlinks` | Find notes linking to a note via `[[wikilinks]]` |
-| `obsidian_write` | Create or overwrite a Markdown, Canvas, or Bases file with its full contents. Creates parent directories |
-| `obsidian_canvas_add_node` | Append a text, file, link or group node using `path` and `item`, e.g. `{"type":"text","x":0,"y":0,"width":200,"height":80,"text":"Review"}`. Omit `item.id` for a generated ID. |
-| `obsidian_canvas_add_edge` | Connect node IDs, e.g. `{"path":"Review.canvas","item":{"fromNode":"draft","toNode":"review","label":"Submit","toEnd":"arrow"}}`. |
-| `obsidian_canvas_edit` | Edit fields of an existing node or edge by ID, e.g. `{"path":"Review.canvas","id":"review","changes":{"text":"Ready for review"}}` |
-| `obsidian_base_query` | Query filtered, sorted rows and computed columns through the desktop CLI, e.g. `{"path":"Projects.base","view":"In review"}`. Omit `view` for the first view. Select by `{"file":"Projects.base"}`, vault path or active Base. Get JSON rows by default or request native `csv`, `tsv`, `md` or `paths` text |
-| `obsidian_append` | Append text to the end of a note |
-| `obsidian_move` | Move or rename a note. Filesystem mode preserves table aliases and skips code examples. CLI mode uses the desktop link-update preference |
-| `obsidian_delete` | Trash a note into `.trash/` (reversible, never permanently deletes) |
-| `obsidian_set_property` | Set or update a single frontmatter property (YAML) on a note |
-| `obsidian_delete_property` | Remove a frontmatter property from a note |
-| `obsidian_tags` | List all tags in the vault with usage counts |
+| Operation | Tools | Behavior |
+| --- | --- | --- |
+| Find and read | `obsidian_list`, `obsidian_search`, `obsidian_read` | List Markdown by default or filter by extension. Search returns matching lines with line numbers and context. |
+| Write content | `obsidian_write`, `obsidian_append` | Write creates or replaces a whole file. Append adds text at the end. Writes validate the structure of Canvas JSON and Bases YAML. |
+| Edit properties | `obsidian_frontmatter`, `obsidian_set_property`, `obsidian_delete_property` | Read YAML properties, or set or remove one key and verify the change by reading it back. |
+| Inspect links and tags | `obsidian_backlinks`, `obsidian_tags` | Find source notes and snippets for incoming wikilinks, or count notes containing each tag. |
+| Move and delete | `obsidian_move`, `obsidian_delete` | Local renames update unambiguous wikilinks and skip code examples. Deletion returns the file’s actual location in the vault’s `.trash/`. |
+| Edit a Canvas | `obsidian_canvas_add_node`, `obsidian_canvas_add_edge`, `obsidian_canvas_edit` | Add nodes, connect node IDs, or edit an existing element. Supply an ID when adding an element or use the generated ID from the result. |
 
-The following tools require an enabled and available desktop CLI. They return native CLI output as text, including empty-result messages. Daily notes use the vault's Daily Notes configuration. Task line numbers start at 1.
+### Obsidian desktop CLI
+
+Desktop tools use Obsidian’s active file, link index and view settings. For example, `obsidian_base_query` returns JSON rows in view order with computed formula values by default. Passing `permanent:true` to `obsidian_cli_delete` permanently deletes the file.
+
+<details>
+<summary>Files, properties, Bases, daily notes and tasks, with parameter examples</summary>
 
 | Tool | Purpose |
 | --- | --- |
@@ -127,6 +89,12 @@ The following tools require an enabled and available desktop CLI. They return na
 | `obsidian_task` | Inspect, complete, reopen, toggle, or set the status of a task by `ref` or a target and line. Example: `{"ref":"Projects/Plan.md:8","done":true}` |
 | `obsidian_links`, `obsidian_unresolved` | List outgoing links for a note or unresolved links across the vault. For unresolved counts and sources use `{"counts":true,"verbose":true,"format":"json"}` |
 | `obsidian_orphans`, `obsidian_deadends` | List files with no incoming or no outgoing links respectively. Supports the native `all` and `total` flags. File coverage follows the desktop index (1.15.1 also lists .txt files by default) |
+| `obsidian_base_query` | Query filtered, sorted rows and computed columns through the desktop CLI, e.g. `{"path":"Projects.base","view":"In review"}`. Omit `view` for the first view. Select by `{"file":"Projects.base"}`, vault path or active Base. Get JSON rows by default or request native `csv`, `tsv`, `md` or `paths` text |
+
+</details>
+
+<details>
+<summary>Templates, workspaces, history, desktop administration, Sync and Publish</summary>
 
 **Native templates**　List templates, resolve variables, or insert into the active note.
 
@@ -148,7 +116,7 @@ The following tools require an enabled and available desktop CLI. They return na
 
 `obsidian_commands`, `obsidian_command`, `obsidian_hotkeys`, `obsidian_hotkey`, `obsidian_plugins`, `obsidian_plugins_enabled`, `obsidian_plugin`, `obsidian_plugin_enable`, `obsidian_plugin_disable`, `obsidian_plugin_install`, `obsidian_plugin_uninstall`, `obsidian_plugins_restrict`, `obsidian_themes`, `obsidian_theme`, `obsidian_theme_set`, `obsidian_theme_install`, `obsidian_theme_uninstall`, `obsidian_snippets`, `obsidian_snippets_enabled`, `obsidian_snippet_enable`, `obsidian_snippet_disable`, `obsidian_reload`, `obsidian_restart`
 
-**Plugin development and desktop inspection**　Reload plugins, capture screenshots, inspect DOM/CSS and read logs or errors. Use dev_debug to start or stop capture.
+**Plugin development and desktop inspection**　Reload plugins, capture screenshots, inspect DOM/CSS and read logs or errors. Use `obsidian_dev_debug` to start or stop capture.
 
 `obsidian_plugin_reload`, `obsidian_dev_debug`, `obsidian_dev_screenshot`, `obsidian_dev_dom`, `obsidian_dev_css`, `obsidian_dev_console`, `obsidian_dev_errors`
 
@@ -156,97 +124,32 @@ The following tools require an enabled and available desktop CLI. They return na
 
 `obsidian_sync`, `obsidian_sync_status`, `obsidian_sync_deleted`, `obsidian_publish_site`, `obsidian_publish_status`, `obsidian_publish_list`, `obsidian_publish_add`, `obsidian_publish_remove`, `obsidian_publish_open`
 
-**Headless Sync and Publish**　Install the official `obsidian-headless` CLI, sign in with `ob login` in your terminal and reload the plugin. When `ob` is available, `obsidian_headless_*` works independently of the desktop CLI. Tool names mirror subcommands with hyphens replaced by underscores, e.g. `obsidian_headless_sync_status`, `obsidian_headless_sync`, and `obsidian_headless_publish`. Publishing defaults to a dry run; pass `yes:true` to publish. Complete interactive encrypted-vault setup in your terminal.
+</details>
 
-**Web extraction**　Install the official `defuddle` CLI and reload. Pass an HTTP(S) `url`, vault HTML `path`, or literal `html` to `obsidian_extract_web`. The default is Markdown; `format:"json"` includes metadata and `property:"title"` reads the title alone.
+### Optional command-line tools
 
-**Batch templates**　Install the official `knap` CLI and reload. Use `obsidian_knap_validate` for template syntax, `obsidian_knap_render` for a single note and `obsidian_knap_batch` for CSV, JSON arrays, directories of JSON files or inline records. Example: `{"template":"Templates/Book.md","data":"books.csv","outputDir":"Books","filename":"{{ title | safe_name }}.md","dryRun":true}`. Omit `dryRun` to write. Existing files require `overwrite:true`; duplicate names within one batch fail.
+DSH checks for these executables when it loads the plugin. Reload the plugin after installing one to register its tools.
 
-All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
+| Command | DSH tools | Purpose |
+| --- | --- | --- |
+| `defuddle` | `obsidian_extract_web` | Extract an article from a URL, a vault HTML file or an HTML string. The default output is Markdown. Use `format:"json"` to include metadata. |
+| `knap` | `obsidian_knap_validate`, `obsidian_knap_render`, `obsidian_knap_batch` | Generate notes from templates and CSV or JSON. Preview paths with `dryRun:true`. Replacing existing files requires `overwrite:true`. |
+| `ob` (`obsidian-headless`) | `obsidian_headless_*` | Run `ob login` in your terminal to use Sync and Publish without the desktop app. Publishing defaults to a preview. Pass `yes:true` to publish. |
 
-## Safety
+## Update or uninstall
 
-- **Path containment** — every path argument is resolved and checked to stay inside the vault root; escapes (`../`, Unix/Windows absolute paths, or UNC paths) are rejected.
-- **Reversible delete** — `obsidian_delete` only moves notes into the vault's `.trash/`, never permanently deletes.
-- **Hands off `.obsidian/`** — search and list exclude `.obsidian/`, `.git/`, and `.trash/` by default.
-- **Preserves frontmatter and wikilinks** — reads/writes don't break YAML properties or `[[links]]` (unless the task explicitly asks).
-
-## Requirements
-
-- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`)
-- The plugin requires Node.js ≥ 22.12.0. Running dsh v0.2.3-alpha.3 from npm or source requires a Node.js version matching `^24.22.3 || >=26.13.1`. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
-
-On macOS with Node.js 24.22.3, we verified `dsh-obsidian@0.2.8` against a source build of dsh v0.2.3-alpha.3. The Web configuration page loaded, and all 12 tools registered in the default mode. We wrote, listed, read, and searched notes in a temporary vault. Changes to `vaultPath` and `vaultWorkspaceOnly` took effect immediately. That version passed type checks with both the locked dependencies and the type declarations from this DSH release. The build and all 120 tests passed.
-
-Earlier checks with the npm release of dsh v0.2.2-rc.4 covered tool registration, note reads and writes, and live configuration updates with `dsh-obsidian@0.2.8`. Checks with `dsh-obsidian@0.2.6` on dsh v0.2.2-rc.1 covered tool registration, note reads and writes in a temporary vault, and `vaultWorkspaceOnly` in the Web profile. Checks also covered Web profile loading on dsh v0.2.1-alpha.3 and bundle loading, registration of all 12 tools, and listing and reading notes in a temporary vault on v0.2.0-rc.2. Earlier version checks covered v0.1.7-rc.2, v0.1.5-alpha.1, v0.1.3-alpha.2, v0.1.3-alpha.1, v0.1.2-rc.1, v0.1.2-alpha.5, v0.1.2-alpha.4, v0.1.2-alpha.3, v0.1.2-alpha.2, v0.1.2-alpha.1, v0.1.1-rc.2, and v0.1.0-rc.8.
+Run the install command again to update. Use `dsh plugin --profile web list` to check the installed version and `dsh plugin --profile web remove dsh-obsidian` to uninstall.
 
 ## Development
 
+The plugin requires Node.js ≥ 22.12.0. When running DSH from npm or source, use a Node.js version supported by your DSH host as well. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
+
 ```sh
-npm install
-npm run build      # tsdown → lib/
-npm run typecheck  # tsc --noEmit
-npm test           # vitest
+npm ci
+npm run typecheck
+npm test
+npm run build
 ```
-
-## Changelog
-
-### 0.2.10
-
-- Property updates read the note back to verify the stored value and type. Deletions verify that the key is gone. The tool reports CLI errors even when the process exits with status 0.
-- Backlink lookup and renames now recognize table aliases such as `[[Draft\|View]]` and skip links in code examples. CLI moves respect the desktop link-update preference. Choosing **Just once** leaves the prompt enabled for the next rename.
-- New `obsidian_base_query` returns a Bases view's filtered, sorted rows and formula columns through the desktop CLI. Writing a `.base` file also checks sort directions and formula references in column and sort lists.
-- New `obsidian_canvas_edit` changes fields on an existing node or edge by ID. A missing ID, invalid field, or dangling edge leaves the original canvas intact.
-
-Verified in Obsidian desktop 1.15.1 on macOS. All 131 automated tests, type checks, and the build passed.
-
-### 0.2.9
-
-- List, read, and write Canvas (`.canvas`) and Bases (`.base`) files. Writes check Canvas nodes and edges or the Bases view structure. Both sample files rendered in Obsidian desktop 1.15.1. [b2881ce](https://github.com/mingzeng21/dsh-obsidian/commit/b2881cec6805ff965f5e20db7cd54dd69c8bbae5)
-- Support the `agent/created` event type in DSH v0.2.3-alpha.3. Verification covered Web configuration, registration of all 12 tools, and live updates to workspace visibility. [eb606fb](https://github.com/mingzeng21/dsh-obsidian/commit/eb606fb8de1296577fceefb07bfa9685d22bc296)
-
-### 0.2.8
-
-- Add a DSH Web configuration form for the vault path, Obsidian CLI, workspace scope, and excluded directories. Saved settings take effect immediately, and the host log records the resolved vault path. [Issue #5](https://github.com/mingzeng21/dsh-obsidian/issues/5)
-
-### 0.2.7
-
-- Fix slow `obsidian_backlinks` queries in large vaults by indexing note paths once per call. Note moves reuse the same index when updating links. [Issue #4](https://github.com/mingzeng21/dsh-obsidian/issues/4)
-- Support cancellation during `obsidian_backlinks`, `obsidian_search`, and `obsidian_tags` scans.
-
-### 0.2.6
-
-- Add the optional `vaultWorkspaceOnly` setting to expose `obsidian_*` tools only to agents whose working directory is inside the vault. It defaults to `false` to preserve cross-workspace access.
-
-To show Obsidian tools only in DSH workspaces inside the vault, set this in the active profile's `cordis.patch.yml`:
-
-```yaml
-- id: obsidian
-  config:
-    vaultPath: /absolute/path/to/ObsidianVault
-    vaultWorkspaceOnly: true
-```
-
-### 0.2.5
-
-- Fix double quoting of Windows `.cmd` scripts so commands work when script paths or arguments contain spaces or Unicode characters.
-
-### 0.2.4
-
-- Harden Windows compatibility: standardize agent-facing paths on `/`, accept `\\` inputs, and reject drive-letter/UNC absolute path escapes.
-- Fix Windows search, backlink, move/delete result paths, and wikilink rewriting; cover CRLF, Unicode, and mixed-case Markdown extensions such as `.MD`.
-- Support Windows `.exe`/`.cmd` forms for `ripgrep` and the Obsidian CLI, with automatic fallback to built-in implementations when unavailable or failing.
-
-### 0.2.3
-
-- Fix source typecheck/build compatibility after `dsh` v0.1.2-alpha.2/alpha.3 stopped re-exporting `JsonValue` from `@deepseek-ai/dsh-tools`, while preserving compatibility with older dsh releases.
-
-### 0.2.2
-
-- `obsidian_tags` and inline `#tag` extraction now support CJK and other Unicode characters.
-- `obsidian_backlinks` / `obsidian_move` resolve `[[wikilinks]]` uniquely following Obsidian's rules: same-named notes are no longer over-matched, and ambiguous links are no longer mis-rewritten.
-- `obsidian_set_property` / `obsidian_delete_property` preserve existing YAML comments, anchors/aliases, and block formatting instead of re-serializing.
-- Reliability: atomic writes when `obsidian_move` updates links, fallback for cross-filesystem moves/deletes, and consistent search results with or without ripgrep.
 
 ## License
 

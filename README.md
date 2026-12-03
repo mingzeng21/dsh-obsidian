@@ -1,106 +1,68 @@
 # dsh-obsidian
 
-把 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）连接到本地 [Obsidian](https://obsidian.md) vault。因为一个 Obsidian vault 本质上就是磁盘上的一堆 Markdown 文件，所以你的 `dsh` agent 可以直接搜索、读取、写入、移动和删除（移入回收站）笔记——**不需要 MCP server，也不需要 OAuth**。
+在 DeepSeek Harness（DSH）里用自然语言操作本地 Obsidian 笔记库。可以直接整理 Markdown 笔记、更新属性、编辑 Canvas，也可以连接 Obsidian 桌面端，查询 Bases 视图、处理日记和任务。
 
-[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Node: >=22.12.0](https://img.shields.io/badge/Node-%3E%3D22.12.0-339933.svg)](https://nodejs.org) [![dsh: v0.2.3-alpha.3 verified](https://img.shields.io/badge/dsh-v0.2.3--alpha.3%20verified-2ea44f.svg)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
+中文 | [English](README.en.md) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Obsidian](https://obsidian.md)
 
-中文 | [English](README.en.md)
+[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Node: >=22.12.0](https://img.shields.io/badge/Node-%3E%3D22.12.0-339933.svg)](https://nodejs.org)
 
-## 它能帮你做什么
+## 快速开始
 
-插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 15 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，可操作桌面当前笔记、原生搜索和正文、查询属性与标签，也可使用 Bases、日记、任务和链接分析。
-
-## 特性
-
-- **Canvas 局部编辑**　可以让 agent 把评审流程画成 `.canvas`，再按 ID 修改某个节点的文字或某条连线的标签。保存前会校验节点和连线，保留其余内容和图层顺序。
-- **Bases 视图查询**　可以让 agent 创建项目表，再问“哪些项目待评审？”。启用 `useCli` 并在 Obsidian 桌面端打开对应的 vault 后，agent 可以按视图名查询，返回行的顺序和公式值由 Obsidian 计算。
-- **零依赖服务器** —— 直接读写 vault 文件系统，无需 Local REST API 社区插件，也无需常驻 MCP server。
-- **默认安全** —— 删除只把笔记移入 `.trash/`（可逆）、路径无法越出 vault 根目录、绝不触碰 `.obsidian/`。
-
-## 工作原理
-
-```text
-dsh agent 调用 obsidian_* 工具
-   │
-   ▼
-VaultAccess 接口
-   ├─ FsAccess（默认）—— vault 文件、笔记属性和 Markdown 链接
-   └─ CliAccess（启用 CLI 时）—— 桌面笔记与搜索、属性与标签、移动、Bases、日记、任务和链接分析
-```
-
-插件优先使用显式配置的 `vaultPath`，否则从 `obsidian.json` 探测。启用 `useCli` 后，插件核对桌面端所选 vault 的路径，将属性修改和笔记移动交给可用的 CLI，并可使用桌面上下文、搜索、属性与标签索引、Bases、日记、任务和链接分析。文件系统模式也支持属性修改和链接更新。属性操作会回读文件核对结果。
-
-## 安装
+在运行 agent 的 DSH profile 中安装插件。下面以 `web` 为例，使用终端界面时换成自己的 profile。
 
 ```sh
 dsh plugin --profile web add dsh-obsidian
 ```
 
-把 `web` 换成你运行 agent 所用的 profile（`web`、`headless`、`tui` 等）。
+插件会从 Obsidian 的配置中寻找笔记库。要指定库，打开 **插件 → dsh-obsidian → obsidian 组件 → 配置**，将库的绝对路径填入 `vaultPath`，点击 **保存配置**。DSH 宿主日志会显示实际使用的路径。
 
-## 更新
+安装后，可以在 DSH 对话里试试这条指令。
 
-重跑 `add` 即会拉取最新版（`latest`）：
+> 列出库里的 Markdown 笔记，最多 5 篇。选第一篇，读出它的标题和属性。
 
-```sh
-dsh plugin --profile web add dsh-obsidian
-```
+这一步直接读取本地文件。要操作桌面当前笔记或查询项目看板，请在 Obsidian 中启用 CLI、打开目标库，再在 DSH 插件配置中开启 `useCli`。如果看不到 `obsidian_base_query`，先确认运行 DSH 的环境能执行 `obsidian version`。
 
-或锁定具体版本：
+## 常用操作
 
-```sh
-dsh plugin --profile web add dsh-obsidian@0.2.10
-```
-
-更新后重启 harness（`dsh web`）或刷新 Web UI；用 `dsh plugin --profile web list` 确认版本。
-
-## 卸载
-
-```sh
-dsh plugin --profile web remove dsh-obsidian
-```
+| 想做什么 | 在 DSH 中可以这样说 | 运行条件 |
+| --- | --- | --- |
+| 更新项目状态 | 把「项目/设计稿.md」的 status 改为「待验收」，再读回来确认。 | 本地笔记库 |
+| 编辑流程图 | 在「评审.canvas」里把 ID 为 review 的节点改成「等待验收」，保留现有连线。 | 本地笔记库 |
+| 查询项目看板 | 查询「项目看板.base」的「待验收」视图，按视图顺序列出实际返回的行。 | 桌面 CLI |
+| 处理日记任务 | 列出我今天日记里未完成的任务，带上行号。 | 桌面 CLI、库中已启用日记 |
 
 ## 配置
 
-在 DSH v0.2.3-alpha.3 的 Web 界面中，打开 **插件 → dsh-obsidian → obsidian 组件 → 配置**，修改后点击 **保存配置**。留空 `vaultPath` 会自动探测 vault，DSH 宿主日志会记录实际使用的路径。也可以在 profile 的 `cordis.patch.yml` 中配置。
+也可以在当前 profile 的 `cordis.patch.yml` 中设置这些值。
 
-| 键 | 默认值 | 说明 |
+| 配置项 | 默认值 | 作用 |
 | --- | --- | --- |
-| `vaultPath` | （自动探测） | vault 的绝对路径；留空则按平台从 `obsidian.json` 自动探测当前打开的 vault |
-| `useCli` | `false` | 启用桌面 CLI 工具，包括活动笔记、原生搜索、正文编辑和全库属性与标签查询 |
-| `vaultWorkspaceOnly` | `false` | 仅向工作目录位于 vault 内的 agent 提供 `obsidian_*` 工具；没有工作目录的 agent 不会获得工具 |
-| `excludeDirs` | `[".obsidian", ".git", ".trash"]` | 搜索/列出时排除的目录 |
+| `vaultPath` | 自动探测 | 指定笔记库的绝对路径。工具操作库内文件时使用相对路径，如 `项目/设计稿.md`。 |
+| `useCli` | `false` | 检测到桌面 CLI 后，注册活动笔记、Bases 查询、日记等工具。 |
+| `vaultWorkspaceOnly` | `false` | 开启后，仅向工作目录在目标库内的 agent 提供工具。 |
+| `excludeDirs` | `[".obsidian", ".git", ".trash"]` | 本地搜索和文件列表跳过的目录。 |
 
-### 路径与 Windows 兼容性
+Windows 的 `vaultPath` 支持本地路径和 UNC 路径。库内文件可用正斜杠或反斜杠指定，文件系统工具返回的路径统一使用 `/`。
 
-- 工具返回的路径始终是相对于 vault 根目录、使用 `/` 的路径；输入可以使用 `/` 或 `\\`。
-- 工具路径参数必须是相对路径。Unix 绝对路径、Windows 盘符路径和 UNC 绝对路径都会被拒绝；配置中的 `vaultPath` 可以是 Windows 本地路径或 UNC vault 根目录。
-- Windows 上笔记路径按大小写不敏感处理，并识别 `.md`、`.MD` 等大小写变体；Unix 保持大小写敏感与 `.md` 语义。
-- 搜索会去除 CRLF 的 `\\r`，保留 Unicode 路径和正文；`ripgrep` 只是可选加速器，不可用或执行失败时自动使用内置扫描。
-- vault 自动探测优先使用当前平台的 `obsidian.json` 位置（Windows `%APPDATA%`、macOS `Library/Application Support`、Linux `.config`），再尝试其他已知位置。CLI 支持 `.exe`/`.cmd` 形式，不可用时自动回退文件系统实现。
+## 工具参考
 
-## 工具
+### 本地笔记库
 
-| 工具 | 作用 |
-| --- | --- |
-| `obsidian_list` | 按扩展名列出文件（如 `{"ext":"canvas"}` 或 `{"ext":"base"}`），默认列出 Markdown 笔记。支持子目录和条数限制 |
-| `obsidian_search` | 全文检索，返回匹配行 + 上下文（大小写不敏感；Windows 识别 `.md` 大小写变体） |
-| `obsidian_read` | 按路径读取 Markdown 笔记、Canvas JSON 或 Bases YAML，并返回笔记的 frontmatter（如有） |
-| `obsidian_frontmatter` | 只读笔记的 YAML 属性 |
-| `obsidian_backlinks` | 找出链接到某篇笔记的笔记（`[[wikilink]]`） |
-| `obsidian_write` | 用完整内容创建或覆盖 Markdown、Canvas 或 Bases 文件，自动创建父目录 |
-| `obsidian_canvas_add_node` | 按 `path` 和 `item` 增加文字、文件、链接或分组节点。例如 `{"type":"text","x":0,"y":0,"width":200,"height":80,"text":"评审"}`。省略 `item.id` 时返回自动生成的 ID。 |
-| `obsidian_canvas_add_edge` | 按节点 ID 新增连线。例如 `{"path":"评审.canvas","item":{"fromNode":"draft","toNode":"review","label":"送审","toEnd":"arrow"}}`。 |
-| `obsidian_canvas_edit` | 按 ID 修改现有节点或连线的指定字段，例如 `{"path":"评审.canvas","id":"review","changes":{"text":"等待验收"}}` |
-| `obsidian_base_query` | 用桌面 CLI 查询指定视图，返回筛选、排序和公式计算后的行。例如 `{"path":"项目.base","view":"待评审"}`。省略 `view` 时查询第一个视图。可用 `{"file":"项目.base"}`、库内路径或活动 Base 查询；默认返回 JSON 行，`format` 还支持 `csv`、`tsv`、`md`、`paths` 文本 |
-| `obsidian_append` | 向笔记末尾追加内容 |
-| `obsidian_move` | 移动或重命名笔记。文件系统模式保留表格别名并跳过代码示例，CLI 模式遵循桌面端的链接更新设置 |
-| `obsidian_delete` | 把笔记移入 `.trash/`（可逆，绝不永久删除） |
-| `obsidian_set_property` | 设置或更新笔记的单个 frontmatter 属性（YAML） |
-| `obsidian_delete_property` | 删除笔记的某个 frontmatter 属性 |
-| `obsidian_tags` | 列出 vault 中所有标签及使用次数 |
+| 操作 | 工具 | 行为 |
+| --- | --- | --- |
+| 查找和读取 | `obsidian_list`、`obsidian_search`、`obsidian_read` | 默认列 Markdown，也可按扩展名列文件。搜索返回匹配行、行号和上下文。 |
+| 写入正文 | `obsidian_write`、`obsidian_append` | 写入会创建或覆盖整个文件，追加只在末尾添加正文。写入 Canvas JSON 和 Bases YAML 时会检查结构。 |
+| 读写属性 | `obsidian_frontmatter`、`obsidian_set_property`、`obsidian_delete_property` | 读取 YAML 属性，设置或删除单个键后回读核对。 |
+| 链接和标签 | `obsidian_backlinks`、`obsidian_tags` | 查找引用目标的双链及来源片段，或按标签统计笔记篇数。 |
+| 移动和删除 | `obsidian_move`、`obsidian_delete` | 本地重命名会更新能唯一解析的双链，跳过代码示例。删除会返回文件在库内 `.trash/` 的实际位置。 |
+| 编辑 Canvas | `obsidian_canvas_add_node`、`obsidian_canvas_add_edge`、`obsidian_canvas_edit` | 添加节点、按节点 ID 连线或修改已有元素。新增时可以自定 ID，也可使用返回的 ID。 |
 
-以下工具仅在启用并成功探测到桌面 CLI 时注册。结果保留原生命令的文本输出，包括空结果提示。日记遵循目标库的 Daily Notes 设置，任务行号从 1 开始。
+### Obsidian 桌面 CLI
+
+桌面工具使用 Obsidian 的活动文件、链接索引和视图设置。例如，`obsidian_base_query` 默认返回 JSON 行，保留视图的排序和公式值；`obsidian_cli_delete` 显式传入 `permanent:true` 会永久删除文件。
+
+<details>
+<summary>查看文件、属性、Bases、日记和任务工具及参数示例</summary>
 
 | 工具 | 作用 |
 | --- | --- |
@@ -127,6 +89,12 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_task` | 用 `ref` 或目标笔记和行号读取、勾选、取消、切换或设置自定义状态。例如 `{"ref":"项目/计划.md:8","done":true}` |
 | `obsidian_links`、`obsidian_unresolved` | 查单篇笔记的出链或全库未解析链接。未解析链接支持次数和来源，例如 `{"counts":true,"verbose":true,"format":"json"}` |
 | `obsidian_orphans`、`obsidian_deadends` | 分别列出无入链、无出链文件。支持原生 `all` 和 `total` 选项，文件范围以桌面索引为准（1.15.1 默认也会列出 .txt 文件） |
+| `obsidian_base_query` | 用桌面 CLI 查询指定视图，返回筛选、排序和公式计算后的行。例如 `{"path":"项目.base","view":"待评审"}`。省略 `view` 时查询第一个视图。可用 `{"file":"项目.base"}`、库内路径或活动 Base 查询；默认返回 JSON 行，`format` 还支持 `csv`、`tsv`、`md`、`paths` 文本 |
+
+</details>
+
+<details>
+<summary>查看模板、工作区、历史恢复、桌面管理和 Sync / Publish 工具</summary>
 
 **原生模板**　列出模板，读取并展开日期、时间和标题变量，向活动笔记插入模板。
 
@@ -148,7 +116,7 @@ dsh plugin --profile web remove dsh-obsidian
 
 `obsidian_commands`, `obsidian_command`, `obsidian_hotkeys`, `obsidian_hotkey`, `obsidian_plugins`, `obsidian_plugins_enabled`, `obsidian_plugin`, `obsidian_plugin_enable`, `obsidian_plugin_disable`, `obsidian_plugin_install`, `obsidian_plugin_uninstall`, `obsidian_plugins_restrict`, `obsidian_themes`, `obsidian_theme`, `obsidian_theme_set`, `obsidian_theme_install`, `obsidian_theme_uninstall`, `obsidian_snippets`, `obsidian_snippets_enabled`, `obsidian_snippet_enable`, `obsidian_snippet_disable`, `obsidian_reload`, `obsidian_restart`
 
-**插件开发与桌面检查**　重载插件、截图、检查 DOM/CSS、查看日志及错误。使用 dev_debug 开启或停止捕获。
+**插件开发与桌面检查**　重载插件、截图、检查 DOM/CSS、查看日志及错误。使用 `obsidian_dev_debug` 开启或停止捕获。
 
 `obsidian_plugin_reload`, `obsidian_dev_debug`, `obsidian_dev_screenshot`, `obsidian_dev_dom`, `obsidian_dev_css`, `obsidian_dev_console`, `obsidian_dev_errors`
 
@@ -156,97 +124,32 @@ dsh plugin --profile web remove dsh-obsidian
 
 `obsidian_sync`, `obsidian_sync_status`, `obsidian_sync_deleted`, `obsidian_publish_site`, `obsidian_publish_status`, `obsidian_publish_list`, `obsidian_publish_add`, `obsidian_publish_remove`, `obsidian_publish_open`
 
-**无桌面 Sync 与 Publish**　安装官方 `obsidian-headless`，在自己的终端用 `ob login` 登录，再加载插件。检测到 `ob` 后即可使用 `obsidian_headless_*`，无需桌面 CLI。工具名对应 `ob` 子命令，将连字符换为下划线。例：`obsidian_headless_sync_status`、`obsidian_headless_sync`、`obsidian_headless_publish`。发布默认预览，传 `yes:true` 才实际发布。加密库如需输入密码，请在终端完成首次绑定。
+</details>
 
-**网页正文**　安装官方 `defuddle` CLI 后重新加载插件。`obsidian_extract_web` 接收 `url`、库内 HTML 文件 `path` 或 `html` 字符串，默认返回 Markdown。`format:"json"` 包含元数据；`property:"title"` 单独读取标题。
+### 可选命令行工具
 
-**模板批处理**　安装官方 `knap` CLI 后重新加载插件。`obsidian_knap_validate` 检查模板，`obsidian_knap_render` 渲染单篇，`obsidian_knap_batch` 接收 CSV、JSON 数组、JSON 文件目录或内联记录。例：`{"template":"模板/书.md","data":"书单.csv","outputDir":"读书","filename":"{{ title | safe_name }}.md","dryRun":true}`。去掉 `dryRun` 写入；已有文件需显式 `overwrite:true`，同一批内重名会报错。
+DSH 会在加载插件时检测以下可执行文件。安装后重新加载插件即可使用对应工具。
 
-所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
+| 命令 | DSH 工具 | 用途 |
+| --- | --- | --- |
+| `defuddle` | `obsidian_extract_web` | 从网页地址、库内 HTML 文件或 HTML 字符串提取正文。默认返回 Markdown，传 `format:"json"` 可读取元数据。 |
+| `knap` | `obsidian_knap_validate`、`obsidian_knap_render`、`obsidian_knap_batch` | 用模板和 CSV / JSON 数据生成笔记。批量生成可用 `dryRun:true` 预览路径，覆盖已有文件需传 `overwrite:true`。 |
+| `ob`（`obsidian-headless`） | `obsidian_headless_*` | 在终端运行 `ob login` 后，可在无桌面环境中使用 Sync 和 Publish。发布默认预览，传 `yes:true` 才发布。 |
 
-## 安全性
+## 更新与卸载
 
-- **路径越界防护** —— 所有路径参数都会解析并校验必须落在 vault 根目录内，越界（`../`、Unix/Windows 绝对路径或 UNC 路径）一律拒绝。
-- **删除可逆** —— `obsidian_delete` 只把笔记移入 vault 的 `.trash/`，绝不永久删除。
-- **不碰 `.obsidian/`** —— 搜索与列出默认排除 `.obsidian/`、`.git/`、`.trash/`。
-- **保护 frontmatter 与 wikilink** —— 读取/写入不会破坏 YAML 属性和 `[[链接]]`（除非任务明确要求改）。
-
-## 环境要求
-
-- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）
-- 插件需要 Node.js ≥ 22.12.0。通过 npm 或源码启动 dsh v0.2.3-alpha.3 时，宿主需要满足 `^24.22.3 || >=26.13.1` 的 Node.js 版本。[DSH 宿主升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)
-
-已在 macOS 和 Node.js 24.22.3 上，使用 dsh v0.2.3-alpha.3 的源码构建验证 `dsh-obsidian@0.2.8`。Web 配置页正常加载，默认模式下成功注册了 12 个工具。在临时 vault 中通过了笔记写入、列出、读取和搜索验证。保存 `vaultPath` 和 `vaultWorkspaceOnly` 后，工具立即切换到新的 vault 和可见范围。该版本使用项目锁定依赖和该版本 DSH 的类型声明均通过类型检查，构建和 120 项测试也均通过。
-
-此前已使用 npm 发布的 dsh v0.2.2-rc.4 验证过 `dsh-obsidian@0.2.8` 的工具注册、笔记读写和配置热更新。在 dsh v0.2.2-rc.1 上验证过 `dsh-obsidian@0.2.6` 的工具注册、临时 vault 读写和 Web profile 的 `vaultWorkspaceOnly`。在 dsh v0.2.1-alpha.3 上验证过 Web profile 加载，在 v0.2.0-rc.2 上验证过 bundle 加载、12 个工具注册和临时 vault 的列出与读取。更早的验证覆盖 v0.1.7-rc.2、v0.1.5-alpha.1、v0.1.3-alpha.2、v0.1.3-alpha.1、v0.1.2-rc.1、v0.1.2-alpha.5、v0.1.2-alpha.4、v0.1.2-alpha.3、v0.1.2-alpha.2、v0.1.2-alpha.1、v0.1.1-rc.2 与 v0.1.0-rc.8。
+重新运行安装命令即可更新。用 `dsh plugin --profile web list` 查看已安装版本，用 `dsh plugin --profile web remove dsh-obsidian` 卸载。
 
 ## 开发
 
+插件需要 Node.js ≥ 22.12.0。通过 npm 或源码运行 DSH 时，也要满足所用宿主版本的 Node.js 要求。[DSH 宿主升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)
+
 ```sh
-npm install
-npm run build      # tsdown → lib/
-npm run typecheck  # tsc --noEmit
-npm test           # vitest
+npm ci
+npm run typecheck
+npm test
+npm run build
 ```
-
-## 更新日志
-
-### 0.2.10
-
-- 属性写入和删除后会回读笔记，核对值、类型或字段是否已移除。即使 CLI 以退出码 0 返回错误，工具也会报告失败。
-- 修复表格别名链接（如 `[[初稿\|查看]]`）在反链查询和重命名时被漏掉、代码示例被误改的问题。CLI 模式遵循桌面端的链接更新设置。选择“仅此一次”后，下次重命名仍会询问。
-- 新增 `obsidian_base_query`，通过桌面 CLI 返回 Bases 视图筛选、排序后的行和公式列。写入 `.base` 时也会检查排序方向，以及列和排序引用的公式是否已定义。
-- 新增 `obsidian_canvas_edit`，按 ID 编辑现有节点或连线。找不到 ID、字段无效或连线指向不存在的节点时，工具会保留原画布。
-
-以上功能已在 macOS 的 Obsidian 1.15.1 桌面端验证，131 个自动化测试、类型检查和构建均通过。
-
-### 0.2.9
-
-- 支持列出、读取和写入 Canvas（`.canvas`）与 Bases（`.base`）文件。写入前校验画布节点、连线及 Bases 视图结构。两个样例已在 Obsidian 桌面端 1.15.1 验证渲染。[b2881ce](https://github.com/mingzeng21/dsh-obsidian/commit/b2881cec6805ff965f5e20db7cd54dd69c8bbae5)
-- 适配 DSH v0.2.3-alpha.3 的 `agent/created` 事件类型。已验证 Web 配置、12 个工具的注册和工作区可见范围随配置生效。[eb606fb](https://github.com/mingzeng21/dsh-obsidian/commit/eb606fb8de1296577fceefb07bfa9685d22bc296)
-
-### 0.2.8
-
-- 在 DSH Web 的 Obsidian 组件页添加配置表单，可编辑 vault 路径、CLI 开关、工作区限制和排除目录。保存后配置即时生效，宿主日志会记录实际使用的 vault 路径。 [Issue #5](https://github.com/mingzeng21/dsh-obsidian/issues/5)
-
-### 0.2.7
-
-- 修复 `obsidian_backlinks` 在大 vault 上耗时过长的问题。每次调用只构建一次笔记路径索引，移动笔记时的链接更新也复用这个索引。[Issue #4](https://github.com/mingzeng21/dsh-obsidian/issues/4)
-- `obsidian_backlinks`、`obsidian_search` 和 `obsidian_tags` 支持取消运行中的扫描。
-
-### 0.2.6
-
-- 新增 `vaultWorkspaceOnly` 配置：可选择只向工作目录位于 vault 内的 agent 提供 `obsidian_*` 工具；默认关闭，保持现有跨工作区用法。
-
-如果只想让 vault 内的 DSH 工作区看到 Obsidian 工具，在所用 profile 的 `cordis.patch.yml` 中设置：
-
-```yaml
-- id: obsidian
-  config:
-    vaultPath: /你的/ObsidianVault/绝对路径
-    vaultWorkspaceOnly: true
-```
-
-### 0.2.5
-
-- 修复 Windows 下 `.cmd` 命令脚本被重复加引号的问题，路径或参数包含空格、Unicode 字符时也能正确调用。
-
-### 0.2.4
-
-- 全面加固 Windows 兼容性：agent-facing 路径统一使用 `/`，同时接受 `\\` 输入，并拒绝盘符/UNC 绝对路径越界。
-- 修复 Windows 下搜索、反链、移动/删除返回路径与 wikilink 重写；覆盖 CRLF、Unicode 和 `.MD` 等大小写扩展名。
-- 支持 Windows `.exe`/`.cmd` 形式的 `ripgrep` 与 Obsidian CLI；外部命令不可用或失败时自动回退到内置实现。
-
-### 0.2.3
-
-- 修复 `dsh` v0.1.2-alpha.2/alpha.3 移除 `@deepseek-ai/dsh-tools` 的 `JsonValue` 转出后，插件源码无法 typecheck/build 的兼容性问题；保留对旧版 dsh 的兼容。
-
-### 0.2.2
-
-- `obsidian_tags` 与内联 `#标签` 提取支持中文等 Unicode 字符。
-- `obsidian_backlinks` / `obsidian_move` 按 Obsidian 规则唯一解析 `[[链接]]`：同名笔记不再被误判，歧义链接不再被误改。
-- `obsidian_set_property` / `obsidian_delete_property` 编辑属性时保留原有 YAML 注释、锚点/别名与多行格式，不再整块重写。
-- 稳定性：`obsidian_move` 链接更新改为原子写；跨文件系统移动/删除自动回退；搜索在有/无 ripgrep 时结果一致。
 
 ## 许可证
 
