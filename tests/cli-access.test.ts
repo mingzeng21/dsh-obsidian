@@ -91,3 +91,81 @@ describe('CliAccess', () => {
     await expect(access.queryBase('../a.base')).rejects.toThrow(/escapes/)
   })
 })
+
+describe('native desktop tools', () => {
+  const signal = new AbortController().signal
+  function call(name: string, args: object) {
+    const tools = new Map()
+    registerTools({ tools: { register: (t: any) => { tools.set(t.name, t); return () => {} } } } as unknown as Context, access)
+    return tools.get(name).execute(args, { signal })
+  }
+  it.each([
+    ['obsidian_open', { path: 'notes\\one.md', newtab: true }, ['open', 'path=notes/one.md', 'newtab']],
+    ['obsidian_cli_search', { path: '.', query: 'Case Sensitive', case: true }, ['search', 'query=Case Sensitive', 'case']],
+    ['obsidian_cli_append', { path: 'notes/one.md', heading: 'Project', content: 'A=B' }, ['append', 'path=notes/one.md', 'heading=Project', 'content=A=B']],
+    ['obsidian_properties', { sort: 'count', counts: true, format: 'json' }, ['properties', 'sort=count', 'counts', 'format=json']],
+    ['obsidian_tag', { name: 'team/review', verbose: true }, ['tag', 'name=team/review', 'verbose']],
+    ['obsidian_daily_append', { content: 'A\nB = C', heading: 'Review', inline: true, open: false }, ['daily:append', 'content=A\nB = C', 'heading=Review', 'inline']],
+    ['obsidian_task', { ref: 'notes\\one.md:2', status: '?' }, ['task', 'ref=notes/one.md:2', 'status=?']],
+    ['obsidian_tasks', { daily: true, todo: true, format: 'json' }, ['tasks', 'daily', 'todo', 'format=json']],
+    ['obsidian_unresolved', { counts: true, verbose: true }, ['unresolved', 'counts', 'verbose']],
+  ] as const)('dispatches %s to the selected vault with literal arguments', async (name, args, expected) => {
+    vi.mocked(run).mockResolvedValueOnce(ok('response\n'))
+    expect(await call(name, args)).toBe('response\n')
+    expect(run).toHaveBeenLastCalledWith('obsidian', [`vault=${path.basename(tmp)}`, ...expected], { cwd: tmp, signal })
+  })
+
+  it.each([
+    ['obsidian_random_read', { folder: '../outside' }],
+    ['obsidian_cli_search', { query: 'test', path: '/outside' }],
+    ['obsidian_create', { name: '../../elsewhere', open: true }],
+    ['obsidian_unique', { name: 'C:\\elsewhere' }],
+    ['obsidian_task', { ref: '../outside.md:2', toggle: true }],
+    ['obsidian_task', { path: '.', line: 1, toggle: true }],
+    ['obsidian_task', { ref: 'one.md:2', line: 1 }],
+    ['obsidian_task', { path: 'one.md', line: 0 }],
+    ['obsidian_task', { daily: true, line: 1, done: true, status: '?' }],
+    ['obsidian_tasks', { path: 'one.md', active: true }],
+    ['obsidian_links', { file: '../outside.md' }],
+    ['obsidian_orphans', { vault: 'other' }],
+  ])('rejects invalid arguments to %s before calling the CLI', async (name, args) => {
+    await expect(call(String(name), args as object)).rejects.toThrow()
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('does not run a native mutation against a different selected vault', async () => {
+    vi.mocked(run).mockReset().mockResolvedValue(ok(path.dirname(tmp)))
+    await expect(call('obsidian_daily_prepend', { content: 'new' })).rejects.toThrow(/configured vault/)
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves literal error-looking diary content and leading/trailing whitespace', async () => {
+    const contents = 'Error: draft\n\n  indented  \n'
+    await writeFile(path.join(tmp, note), contents)
+    vi.mocked(run).mockResolvedValueOnce(ok(contents)).mockResolvedValueOnce(ok(note))
+    expect(await call('obsidian_daily_read', {})).toBe(contents)
+  })
+
+  it('distinguishes an error-looking property value on the active note from a CLI failure', async () => {
+    vi.mocked(run).mockResolvedValueOnce(ok('Error: draft\n')).mockResolvedValueOnce(ok('{"message":"Error: draft"}'))
+    expect(await call('obsidian_property_read', { name: 'message' })).toBe('Error: draft\n')
+    expect(run).toHaveBeenLastCalledWith('obsidian', [`vault=${path.basename(tmp)}`, 'properties', 'active', 'format=json'], { cwd: tmp, signal })
+  })
+
+  it('reports a missing desktop property even when the CLI exits successfully', async () => {
+    vi.mocked(run).mockResolvedValueOnce(ok('Error: Property "message" not found.')).mockResolvedValueOnce(ok('{}'))
+    await expect(call('obsidian_property_read', { name: 'message', path: note })).rejects.toThrow(/not found/)
+  })
+
+  it('reads an active note whose body looks like a CLI error', async () => {
+    await writeFile(path.join(tmp, note), 'Error: markdown')
+    vi.mocked(run).mockResolvedValueOnce(ok('Error: markdown\n')).mockResolvedValueOnce(ok('path\t' + note + '\nname\tone'))
+    expect(await call('obsidian_cli_read', {})).toBe('Error: markdown\n')
+  })
+
+  it('reports native errors on exit code zero, without retrying mutations', async () => {
+    vi.mocked(run).mockResolvedValueOnce(ok('Error: Line 2 is not a task.\n'))
+    await expect(call('obsidian_task', { ref: 'one.md:2', toggle: true })).rejects.toThrow('not a task')
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+})

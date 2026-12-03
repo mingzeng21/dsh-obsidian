@@ -8,7 +8,7 @@ Connect [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`ds
 
 ## What it does
 
-The plugin uses the configured vault or detects one from Obsidian on startup. Its 13 default tools cover note operations, search, backlinks, and Canvas editing. Enabling an available Obsidian CLI adds Bases view queries.
+The plugin uses the configured vault or detects one from Obsidian on startup. Its 13 default tools cover note operations, search, backlinks, and Canvas editing. An available, enabled desktop CLI brings the total to 42 tools with desktop note operations, native search, property and tag queries, Bases, daily notes, tasks, and link analysis.
 
 ## Features
 
@@ -25,10 +25,10 @@ dsh agent calls obsidian_* tools
    ▼
 VaultAccess interface
    ├─ FsAccess (default) — vault files, note properties, and Markdown links
-   └─ CliAccess (when enabled) — native property commands, moves, and Bases queries
+   └─ CliAccess (when enabled) — desktop notes and search, properties and tags, moves, Bases, daily notes, tasks, and link analysis
 ```
 
-The configured `vaultPath` takes precedence over auto-detection from `obsidian.json`. With `useCli` enabled, the plugin checks the desktop vault path before delegating property changes, moves, and Bases queries. Filesystem mode also handles property changes and link updates. Property operations read the file back to verify the result.
+The configured `vaultPath` takes precedence over auto-detection from `obsidian.json`. With `useCli` enabled, the plugin checks the desktop vault path before delegating property changes, moves, Bases queries, daily notes, tasks, and link analysis. Filesystem mode also handles property changes and link updates. Property operations read the file back to verify the result.
 
 ## Install
 
@@ -67,7 +67,7 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 | Key | Default | Description |
 | --- | --- | --- |
 | `vaultPath` | (auto-detected) | Absolute path to the vault; leave empty to auto-detect the currently-open vault from `obsidian.json` |
-| `useCli` | `false` | Use the desktop CLI for note properties, moves, and Bases queries |
+| `useCli` | `false` | Enable desktop CLI tools including active notes, native search, body editing, and vault-wide metadata queries |
 | `vaultWorkspaceOnly` | `false` | Expose `obsidian_*` tools only to agents whose session working directory is inside the vault; agents without a working directory receive no tools |
 | `excludeDirs` | `[".obsidian", ".git", ".trash"]` | Directories excluded from search and list |
 
@@ -97,6 +97,24 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 | `obsidian_set_property` | Set or update a single frontmatter property (YAML) on a note |
 | `obsidian_delete_property` | Remove a frontmatter property from a note |
 | `obsidian_tags` | List all tags in the vault with usage counts |
+
+The following tools require an enabled and available desktop CLI. They return native CLI output as text, including empty-result messages. Daily notes use the vault's Daily Notes configuration. Task line numbers start at 1.
+
+| Tool | Purpose |
+| --- | --- |
+| `obsidian_file`, `obsidian_cli_read` | Inspect desktop file info or read contents. Omit the target for the active note, or pass `file` or `path` |
+| `obsidian_open`, `obsidian_create` | Open or create a note. Open in a new tab with `{"path":"Projects/Plan.md","newtab":true}`; add `open:true` to open after creation |
+| `obsidian_cli_search`, `obsidian_search_context`, `obsidian_search_open` | Get matching files, get matching lines, or open the desktop search view. The first two accept a folder, case sensitivity and a file limit, e.g. `{"query":"TokenBlue","path":"Projects","case":true,"format":"json"}` |
+| `obsidian_cli_append`, `obsidian_prepend` | Append or prepend content to the active or selected note. Supports `heading` and `inline`. Prepending without a heading inserts after frontmatter |
+| `obsidian_random`, `obsidian_random_read`, `obsidian_unique` | Open or read a random note, optionally within a folder. Create a unique note using the vault's Unique note creator settings (requires that core plugin) |
+| `obsidian_properties`, `obsidian_aliases`, `obsidian_property_read` | List vault properties with counts, list aliases and sources, or read one key. Use `{"counts":true,"sort":"count","format":"json"}` for frequencies or `{"name":"status"}` to read the active note's status |
+| `obsidian_cli_tags`, `obsidian_tag` | Query the native tag index. To list files with a tag use `{"name":"team/review","verbose":true}` |
+| `obsidian_daily_path`, `obsidian_daily_read`, `obsidian_daily` | Get today's expected path, read the note, or open it. A path lookup does not create the file. Reading or opening can create it from the configured template |
+| `obsidian_daily_append`, `obsidian_daily_prepend` | Append or prepend `content`. Supports `heading`, `inline`, `open`, and `paneType` |
+| `obsidian_tasks` | List tasks for the vault, a file, the active file, or today. Filter by `todo`, `done`, or custom `status`, count, or select a format. Example: `{"daily":true,"todo":true,"format":"json"}` |
+| `obsidian_task` | Inspect, complete, reopen, toggle, or set the status of a task by `ref` or a target and line. Example: `{"ref":"Projects/Plan.md:8","done":true}` |
+| `obsidian_links`, `obsidian_unresolved` | List outgoing links for a note or unresolved links across the vault. For unresolved counts and sources use `{"counts":true,"verbose":true,"format":"json"}` |
+| `obsidian_orphans`, `obsidian_deadends` | List files with no incoming or no outgoing links respectively. Supports the native `all` and `total` flags. File coverage follows the desktop index (1.15.1 also lists .txt files by default) |
 
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 

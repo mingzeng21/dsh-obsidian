@@ -8,7 +8,7 @@
 
 ## 它能帮你做什么
 
-插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 13 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，还可以查询 Bases 视图。
+插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 13 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，共有 42 个工具，可操作桌面当前笔记、原生搜索和正文、查询属性与标签，也可使用 Bases、日记、任务和链接分析。
 
 ## 特性
 
@@ -25,10 +25,10 @@ dsh agent 调用 obsidian_* 工具
    ▼
 VaultAccess 接口
    ├─ FsAccess（默认）—— vault 文件、笔记属性和 Markdown 链接
-   └─ CliAccess（启用 CLI 时）—— 原生属性命令、移动笔记和 Bases 查询
+   └─ CliAccess（启用 CLI 时）—— 桌面笔记与搜索、属性与标签、移动、Bases、日记、任务和链接分析
 ```
 
-插件优先使用显式配置的 `vaultPath`，否则从 `obsidian.json` 探测。启用 `useCli` 后，插件核对桌面端所选 vault 的路径，将属性修改和笔记移动交给可用的 CLI，并可查询 Bases 视图。文件系统模式也支持属性修改和链接更新。属性操作会回读文件核对结果。
+插件优先使用显式配置的 `vaultPath`，否则从 `obsidian.json` 探测。启用 `useCli` 后，插件核对桌面端所选 vault 的路径，将属性修改和笔记移动交给可用的 CLI，并可使用桌面上下文、搜索、属性与标签索引、Bases、日记、任务和链接分析。文件系统模式也支持属性修改和链接更新。属性操作会回读文件核对结果。
 
 ## 安装
 
@@ -67,7 +67,7 @@ dsh plugin --profile web remove dsh-obsidian
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `vaultPath` | （自动探测） | vault 的绝对路径；留空则按平台从 `obsidian.json` 自动探测当前打开的 vault |
-| `useCli` | `false` | 用桌面 CLI 修改属性、移动笔记和查询 Bases 视图 |
+| `useCli` | `false` | 启用桌面 CLI 工具，包括活动笔记、原生搜索、正文编辑和全库属性与标签查询 |
 | `vaultWorkspaceOnly` | `false` | 仅向工作目录位于 vault 内的 agent 提供 `obsidian_*` 工具；没有工作目录的 agent 不会获得工具 |
 | `excludeDirs` | `[".obsidian", ".git", ".trash"]` | 搜索/列出时排除的目录 |
 
@@ -97,6 +97,24 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_set_property` | 设置或更新笔记的单个 frontmatter 属性（YAML） |
 | `obsidian_delete_property` | 删除笔记的某个 frontmatter 属性 |
 | `obsidian_tags` | 列出 vault 中所有标签及使用次数 |
+
+以下工具仅在启用并成功探测到桌面 CLI 时注册。结果保留原生命令的文本输出，包括空结果提示。日记遵循目标库的 Daily Notes 设置，任务行号从 1 开始。
+
+| 工具 | 作用 |
+| --- | --- |
+| `obsidian_file`、`obsidian_cli_read` | 查看桌面文件信息或读取正文；省略目标使用该库的活动笔记，也可传 `file` 或 `path` |
+| `obsidian_open`、`obsidian_create` | 打开文件或创建笔记。新标签页打开用 `{"path":"项目/方案.md","newtab":true}`；创建后打开需加 `open:true` |
+| `obsidian_cli_search`、`obsidian_search_context`、`obsidian_search_open` | 原生搜索返回文件、返回带行号的匹配，或打开搜索面板。前两项支持目录、大小写和文件数限制，例如 `{"query":"TokenBlue","path":"项目","case":true,"format":"json"}` |
+| `obsidian_cli_append`、`obsidian_prepend` | 在活动或指定笔记追加、前插正文，支持 `heading` 和 `inline`；未指定标题时，前插位置在 YAML 属性之后 |
+| `obsidian_random`、`obsidian_random_read`、`obsidian_unique` | 按可选目录随机打开或读取笔记；按库的「唯一笔记创建器」设置创建笔记（需启用该核心插件） |
+| `obsidian_properties`、`obsidian_aliases`、`obsidian_property_read` | 列全库属性及频次、列别名及来源、按键读单个值。统计用 `{"counts":true,"sort":"count","format":"json"}`；读取活动笔记属性用 `{"name":"status"}` |
+| `obsidian_cli_tags`、`obsidian_tag` | 查询原生标签索引；按标签列文件用 `{"name":"team/review","verbose":true}` |
+| `obsidian_daily_path`、`obsidian_daily_read`、`obsidian_daily` | 分别获取当天的预期路径、读取、打开日记。只查路径不会创建文件；读取或打开时 Obsidian 可以按模板创建日记 |
+| `obsidian_daily_append`、`obsidian_daily_prepend` | 追加或前插 `content`，支持 `heading`、`inline`、`open`、`paneType` |
+| `obsidian_tasks` | 列出全库、单篇、活动笔记或今日日记中的任务。支持 `todo`、`done`、自定义 `status`、计数和格式。例如 `{"daily":true,"todo":true,"format":"json"}` |
+| `obsidian_task` | 用 `ref` 或目标笔记和行号读取、勾选、取消、切换或设置自定义状态。例如 `{"ref":"项目/计划.md:8","done":true}` |
+| `obsidian_links`、`obsidian_unresolved` | 查单篇笔记的出链或全库未解析链接。未解析链接支持次数和来源，例如 `{"counts":true,"verbose":true,"format":"json"}` |
+| `obsidian_orphans`、`obsidian_deadends` | 分别列出无入链、无出链文件。支持原生 `all` 和 `total` 选项，文件范围以桌面索引为准（1.15.1 默认也会列出 .txt 文件） |
 
 所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
 

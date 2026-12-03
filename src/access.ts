@@ -1,3 +1,4 @@
+import type { Workflow, WorkflowArgs } from './cli-workflows.js'
 import type { JsonValue } from './json-value.js'
 
 export interface NoteRef { path: string; title: string }
@@ -39,6 +40,7 @@ export interface VaultAccess {
   read(path: string): Promise<ReadResult>
   frontmatter(path: string): Promise<FrontmatterData>
   backlinks(path: string, signal?: AbortSignal): Promise<Backlink[]>
+  workflow?(command: Workflow, args: WorkflowArgs, signal?: AbortSignal): Promise<string>
   queryBase?(path: string, view?: string, signal?: AbortSignal): Promise<JsonValue[]>
   editCanvas(path: string, id: string, changes: JsonValue): Promise<{ path: string; id: string }>
   write(path: string, content: string): Promise<WriteResult>

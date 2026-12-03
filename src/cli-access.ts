@@ -1,3 +1,4 @@
+import { workflowArgs, type Workflow, type WorkflowArgs } from './cli-workflows.js'
 import path from 'node:path'
 import { mkdir, readFile, realpath, stat } from 'node:fs/promises'
 import { FsAccess } from './fs-access.js'
@@ -12,10 +13,14 @@ function cliError(output: string): string | undefined {
 
 export class CliAccess extends FsAccess {
   private async command(args: string[], signal?: AbortSignal): Promise<string> {
-    const { stdout, stderr } = await run('obsidian', [`vault=${path.basename(this.vaultRoot)}`, ...args], { cwd: this.vaultRoot, signal })
+    const { stdout, stderr } = await this.invoke(args, signal)
     const error = cliError(stdout) ?? cliError(stderr)
     if (error) throw new Error(error)
     return stdout.trim()
+  }
+
+  private invoke(args: string[], signal?: AbortSignal) {
+    return run('obsidian', [`vault=${path.basename(this.vaultRoot)}`, ...args], { cwd: this.vaultRoot, signal })
   }
 
   // An unregistered cwd can make the CLI fall back to a different, active vault.
@@ -24,6 +29,40 @@ export class CliAccess extends FsAccess {
     if (!path.isAbsolute(selected) || path.relative(await realpath(this.vaultRoot), await realpath(selected)) !== '') {
       throw new Error('Obsidian CLI did not select the configured vault')
     }
+  }
+
+  async workflow(command: Workflow, args: WorkflowArgs, signal?: AbortSignal): Promise<string> {
+    const argv = workflowArgs(this.vaultRoot, command, args)
+    await this.checkVault(signal)
+    const { stdout, stderr } = await this.invoke(argv, signal)
+    const response = stdout.trimEnd()
+    const stderrError = cliError(stderr)
+    if (stderrError) throw new Error(stderrError)
+    if (/^(?:Error: |Command .+ not found\b)/i.test(response)) {
+      // The CLI uses stdout and exit code zero both for errors and for literal note/property text.
+      if (!(await this.isLiteralRead(command, args, stdout, signal))) throw new Error(response)
+    }
+    return stdout
+  }
+
+  private async isLiteralRead(command: Workflow, args: WorkflowArgs, stdout: string, signal?: AbortSignal): Promise<boolean> {
+    if (command !== 'read' && command !== 'daily:read' && command !== 'property:read') return false
+    const targetArgs = workflowArgs(this.vaultRoot, 'file', { path: args.path, file: args.file }).slice(1)
+    const matches = (value: unknown) => typeof value === 'string' &&
+      (stdout === value || stdout === value + '\n' || stdout === value + '\r\n')
+
+    if (command === 'property:read') {
+      const { stdout: json } = await this.invoke(['properties', ...(targetArgs.length ? targetArgs : ['active']), 'format=json'], signal)
+      if (!json.trimStart().startsWith('{')) return false
+      const properties = JSON.parse(json)
+      return Object.hasOwn(properties, String(args.name)) && matches(properties[String(args.name)])
+    }
+    const file = command === 'daily:read'
+      ? (await this.invoke(['daily:path'], signal)).stdout.trimEnd()
+      : /^path\t([^\r\n]+)/m.exec((await this.invoke(['file', ...targetArgs], signal)).stdout)?.[1]
+    if (!file) return false
+    const content = await readFile(guardPath(this.vaultRoot, file), 'utf8').catch(() => undefined)
+    return matches(content)
   }
 
   private async changeProperty(notePath: string, key: string, value?: JsonValue): Promise<FrontmatterData> {

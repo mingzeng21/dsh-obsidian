@@ -1,3 +1,4 @@
+import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { VaultAccess } from './access.js'
@@ -271,6 +272,20 @@ export function registerTools(ctx: Context, access: VaultAccess): () => void {
     },
     execute: (args, execution) => access.listTags({ dir: args.dir }, execution.signal),
   })))
+  if (access.workflow) {
+    const execute = access.workflow.bind(access)
+    // The filesystem tools with these names retain their existing parameters and return types.
+    const existingNames = new Set<Workflow>(['read', 'append', 'search', 'tags'])
+    for (const command of Object.keys(workflows) as Workflow[]) {
+      const { description, parameters } = workflows[command]
+      unregister.push(ctx.tools.register(defineTool({
+        name: (existingNames.has(command) ? 'obsidian_cli_' : 'obsidian_') + command.replace(':', '_'),
+        description, parameters,
+        output: { schema: { type: 'string' }, render: (_args, text) => [{ type: 'text', text }] },
+        execute: (args, execution) => execute(command, args, execution.signal),
+      })))
+    }
+  }
   if (access.queryBase) {
     const query = access.queryBase.bind(access)
     unregister.push(ctx.tools.register(defineTool({
