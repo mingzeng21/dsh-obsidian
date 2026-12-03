@@ -3,7 +3,7 @@ import { access } from 'node:fs/promises'
 import path from 'node:path'
 
 export interface RunResult { stdout: string; stderr: string }
-interface RunOptions { cwd?: string; signal?: AbortSignal }
+interface RunOptions { cwd?: string; signal?: AbortSignal; input?: string }
 
 export async function run(cmd: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
   const executable = await resolveCommand(cmd, opts.signal)
@@ -12,8 +12,10 @@ export async function run(cmd: string, args: string[], opts: RunOptions = {}): P
     const child = spawnCommand(executable, args, opts, 'pipe')
     let stdout = ''
     let stderr = ''
-    child.stdout.on('data', (d: Buffer) => { stdout += d.toString() })
-    child.stderr.on('data', (d: Buffer) => { stderr += d.toString() })
+    child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk })
+    child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk })
+    child.stdin.on('error', (error: NodeJS.ErrnoException) => { if (error.code !== 'EPIPE') reject(error) })
+    child.stdin.end(opts.input)
     child.on('error', reject)
     child.on('close', (code) => {
       if (code === 0) resolve({ stdout, stderr })
@@ -80,7 +82,7 @@ function spawnCommand(cmd: string, args: string[], opts: RunOptions, stdio: 'pip
   const isWindowsScript = process.platform === 'win32' && /\.(?:bat|cmd)$/i.test(cmd)
   if (!isWindowsScript) {
     return stdio === 'pipe'
-      ? spawn(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] })
+      ? spawn(cmd, args, { ...opts, stdio: 'pipe' })
       : spawn(cmd, args, { ...opts, stdio: 'ignore' })
   }
   if ([cmd, ...args].some((value) => /[%!&|<>^"();\r\n]/.test(value))) {
@@ -91,7 +93,7 @@ function spawnCommand(cmd: string, args: string[], opts: RunOptions, stdio: 'pip
   const shellCommand = commandLine.startsWith('"') ? `"${commandLine}"` : commandLine
   return spawn(comspec, ['/d', '/s', '/c', shellCommand], {
     ...opts,
-    stdio: stdio === 'pipe' ? ['ignore', 'pipe', 'pipe'] : 'ignore',
+    stdio: stdio,
     windowsVerbatimArguments: true,
   })
 }

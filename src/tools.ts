@@ -1,3 +1,4 @@
+import { registerDefuddle } from './defuddle.js'
 import { registerHeadless } from './headless.js'
 import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
@@ -319,6 +320,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     },
     execute: (args) => access.editCanvas(args.path, args.id, args.changes),
   })))
+  if (companions.includes('defuddle')) unregister.push(registerDefuddle(ctx, access.vaultRoot))
   if (companions.includes('ob')) unregister.push(...registerHeadless(ctx, access.vaultRoot))
   return () => { for (const remove of unregister.reverse()) remove() }
 }

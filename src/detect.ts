@@ -38,6 +38,6 @@ export async function setupAccess(
   const vaultRoot = resolveVaultRoot(config.vaultPath, detected)
   const useCli = config.useCli && (await deps.cliAvailable())
   const access = useCli ? new CliAccess(vaultRoot, config.excludeDirs) : new FsAccess(vaultRoot, config.excludeDirs)
-  const companions = await Promise.all(['ob'].map(async tool => (await binaryAvailable(tool)) ? tool : undefined))
+  const companions = await Promise.all(['ob', 'defuddle'].map(async tool => (await binaryAvailable(tool)) ? tool : undefined))
   return { vaultRoot, access, companions: companions.filter(tool => tool !== undefined) }
 }

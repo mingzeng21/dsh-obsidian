@@ -146,6 +146,8 @@ The following tools require an enabled and available desktop CLI. They return na
 
 **Headless Sync and Publish**　Install the official `obsidian-headless` CLI, sign in with `ob login` in your terminal and reload the plugin. When `ob` is available, `obsidian_headless_*` works independently of the desktop CLI. Tool names mirror subcommands with hyphens replaced by underscores, e.g. `obsidian_headless_sync_status`, `obsidian_headless_sync`, and `obsidian_headless_publish`. Publishing defaults to a dry run; pass `yes:true` to publish. Complete interactive encrypted-vault setup in your terminal.
 
+**Web extraction**　Install the official `defuddle` CLI and reload. Pass an HTTP(S) `url`, vault HTML `path`, or literal `html` to `obsidian_extract_web`. The default is Markdown; `format:"json"` includes metadata and `property:"title"` reads the title alone.
+
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 
 ## Safety
