@@ -1,4 +1,4 @@
-import { access, mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, it, expect, vi } from 'vitest'
@@ -66,6 +66,18 @@ describe('binaryAvailable', () => {
     const result = await run(command, ['hello world', '你好'])
     expect(result.stdout).toContain('arg1=[hello world]')
     expect(result.stdout).toContain('arg2=[你好]')
+  })
+
+  it('passes Knap filename filters as literal argv through a Windows npm installation', async () => {
+    if (process.platform !== 'win32') return
+    tmp = await mkdtemp(path.join(os.tmpdir(), 'knap-shim-'))
+    const dist = path.join(tmp, 'node_modules', 'knap', 'dist')
+    await mkdir(dist, { recursive: true })
+    await writeFile(path.join(dist, 'cli.js'), 'process.stdout.write(process.argv[2])')
+    const shim = path.join(tmp, 'knap.cmd')
+    await writeFile(shim, '@exit /b 1')
+    const filename = '{{ title | safe_name }}.md'
+    expect((await run(shim, [filename])).stdout).toBe(filename)
   })
 
   it('falls back instead of passing shell-sensitive arguments to a Windows script', async () => {

@@ -148,6 +148,8 @@ The following tools require an enabled and available desktop CLI. They return na
 
 **Web extraction**　Install the official `defuddle` CLI and reload. Pass an HTTP(S) `url`, vault HTML `path`, or literal `html` to `obsidian_extract_web`. The default is Markdown; `format:"json"` includes metadata and `property:"title"` reads the title alone.
 
+**Batch templates**　Install the official `knap` CLI and reload. Use `obsidian_knap_validate` for template syntax, `obsidian_knap_render` for a single note and `obsidian_knap_batch` for CSV, JSON arrays, directories of JSON files or inline records. Example: `{"template":"Templates/Book.md","data":"books.csv","outputDir":"Books","filename":"{{ title | safe_name }}.md","dryRun":true}`. Omit `dryRun` to write. Existing files require `overwrite:true`; duplicate names within one batch fail.
+
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 
 ## Safety

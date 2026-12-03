@@ -6,7 +6,16 @@ export interface RunResult { stdout: string; stderr: string }
 interface RunOptions { cwd?: string; signal?: AbortSignal; input?: string }
 
 export async function run(cmd: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
-  const executable = await resolveCommand(cmd, opts.signal)
+  let executable = await resolveCommand(cmd, opts.signal)
+  // npm exposes its JS CLIs as .cmd shims on Windows. Calling the documented
+  // entry point with Node keeps template filters and URLs as literal argv.
+  if (process.platform === 'win32' && /\.cmd$/i.test(executable)) {
+    const entry = await companionEntry(executable)
+    if (entry) {
+      executable = process.execPath
+      args = [entry, ...args]
+    }
+  }
   opts.signal?.throwIfAborted()
   return new Promise((resolve, reject) => {
     const child = spawnCommand(executable, args, opts, 'pipe')
@@ -22,6 +31,21 @@ export async function run(cmd: string, args: string[], opts: RunOptions = {}): P
       else reject(new Error(`${cmd} exited with code ${code}: ${stderr.trim()}`))
     })
   })
+}
+
+const companionBins = new Map([
+  ['knap', ['knap', 'dist/cli.js']],
+  ['defuddle', ['defuddle', 'dist/cli.js']],
+  ['ob', ['obsidian-headless', 'cli.js']],
+])
+
+async function companionEntry(shim: string): Promise<string | undefined> {
+  const parts = companionBins.get(path.win32.basename(shim, '.cmd').toLowerCase())
+  if (!parts) return undefined
+  const binDir = path.dirname(shim)
+  const modules = path.basename(binDir) === '.bin' ? path.dirname(binDir) : path.join(binDir, 'node_modules')
+  const candidate = path.join(modules, ...parts)
+  try { await access(candidate); return candidate } catch { return undefined }
 }
 
 const availabilityCache = new Map<string, boolean>()

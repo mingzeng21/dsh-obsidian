@@ -148,6 +148,8 @@ dsh plugin --profile web remove dsh-obsidian
 
 **网页正文**　安装官方 `defuddle` CLI 后重新加载插件。`obsidian_extract_web` 接收 `url`、库内 HTML 文件 `path` 或 `html` 字符串，默认返回 Markdown。`format:"json"` 包含元数据；`property:"title"` 单独读取标题。
 
+**模板批处理**　安装官方 `knap` CLI 后重新加载插件。`obsidian_knap_validate` 检查模板，`obsidian_knap_render` 渲染单篇，`obsidian_knap_batch` 接收 CSV、JSON 数组、JSON 文件目录或内联记录。例：`{"template":"模板/书.md","data":"书单.csv","outputDir":"读书","filename":"{{ title | safe_name }}.md","dryRun":true}`。去掉 `dryRun` 写入；已有文件需显式 `overwrite:true`，同一批内重名会报错。
+
 所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
 
 ## 安全性
