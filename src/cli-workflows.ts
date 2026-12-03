@@ -552,6 +552,10 @@ export const workflows = {
     description: "List the views of the active Bases file in Obsidian.",
     parameters: {},
   },
+  'base:create': {
+    description: "Create a note as a new item in the selected Base view using Obsidian.",
+    parameters: { ...target, view: { type: 'string', description: 'Base view name.' }, name: noteName, content: initialContent, open, newtab },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
@@ -664,7 +668,7 @@ export function workflowArgs(vaultRoot: string, command: Workflow, args: Workflo
     } else if (folderArg) {
       text = canonical(text, true)
       if (!text) continue // A root folder is equivalent to an unscoped native query.
-    } else if (key === 'path' || key === 'file' || key === 'template' || (key === 'name' && (command === 'create' || command === 'unique'))) {
+    } else if (key === 'path' || key === 'file' || key === 'template' || (key === 'name' && (command === 'create' || command === 'unique' || command === 'base:create'))) {
       text = canonical(text)
     }
     argv.push(key + '=' + text)

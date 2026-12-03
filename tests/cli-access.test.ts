@@ -109,6 +109,7 @@ describe('native desktop tools', () => {
     ['obsidian_rename', { file: 'one', name: 'Final' }, ["rename","file=one","name=Final"]],
     ['obsidian_cli_delete', { path: 'one.md', permanent: false }, ["delete","path=one.md"]],
     ['obsidian_base_views', {}, ["base:views"]],
+    ['obsidian_base_create', { file: 'Board', view: 'Review', name: 'Trial' }, ["base:create","file=Board","view=Review","name=Trial"]],
     ['obsidian_open', { path: 'notes\\one.md', newtab: true }, ['open', 'path=notes/one.md', 'newtab']],
     ['obsidian_cli_search', { path: '.', query: 'Case Sensitive', case: true }, ['search', 'query=Case Sensitive', 'case']],
     ['obsidian_cli_append', { path: 'notes/one.md', heading: 'Project', content: 'A=B' }, ['append', 'path=notes/one.md', 'heading=Project', 'content=A=B']],
@@ -127,6 +128,7 @@ describe('native desktop tools', () => {
   it.each([
     ['obsidian_cli_move', { file: 'one', to: '../outside' }],
     ['obsidian_rename', { name: '../outside' }],
+    ['obsidian_base_create', { name: '../outside' }],
     ['obsidian_random_read', { folder: '../outside' }],
     ['obsidian_cli_search', { query: 'test', path: '/outside' }],
     ['obsidian_create', { name: '../../elsewhere', open: true }],

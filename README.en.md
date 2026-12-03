@@ -111,6 +111,7 @@ The following tools require an enabled and available desktop CLI. They return na
 | `obsidian_rename` | Rename the selected or active file in place using native extension and link handling. |
 | `obsidian_cli_delete` | Send the selected or active file to trash through the desktop CLI and return its status message. Explicit `permanent:true` bypasses the trash. |
 | `obsidian_base_views` | List views of the active desktop Base. |
+| `obsidian_base_create` | Create a note in a Base view, with optional `name`, `content`, `open` and `newtab`. |
 | `obsidian_file`, `obsidian_cli_read` | Inspect desktop file info or read contents. Omit the target for the active note, or pass `file` or `path` |
 | `obsidian_open`, `obsidian_create` | Open or create a note. Open in a new tab with `{"path":"Projects/Plan.md","newtab":true}`; add `open:true` to open after creation |
 | `obsidian_cli_search`, `obsidian_search_context`, `obsidian_search_open` | Get matching files, get matching lines, or open the desktop search view. The first two accept a folder, case sensitivity and a file limit, e.g. `{"query":"TokenBlue","path":"Projects","case":true,"format":"json"}` |
