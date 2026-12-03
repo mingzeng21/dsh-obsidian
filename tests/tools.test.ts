@@ -30,13 +30,13 @@ const fakeAccess = {
 } as unknown as VaultAccess
 
 describe('registerTools', () => {
-  it('registers the expected 14 filesystem obsidian tools', () => {
+  it('registers the expected 15 filesystem obsidian tools', () => {
     const { ctx, registered } = fakeCtx()
     registerTools(ctx, fakeAccess)
     expect(registered.map((d) => d.name)).toEqual([
       'obsidian_list', 'obsidian_search', 'obsidian_read', 'obsidian_frontmatter',
       'obsidian_backlinks', 'obsidian_write', 'obsidian_append', 'obsidian_move', 'obsidian_delete',
-      'obsidian_set_property', 'obsidian_delete_property', 'obsidian_tags', 'obsidian_canvas_edit', 'obsidian_canvas_add_node',
+      'obsidian_set_property', 'obsidian_delete_property', 'obsidian_tags', 'obsidian_canvas_edit', 'obsidian_canvas_add_node', 'obsidian_canvas_add_edge',
     ])
   })
 
@@ -83,12 +83,34 @@ describe('registerTools', () => {
       const file = 'board.canvas'
       await access.write(file, '{"custom":true}')
       const node = { type: 'text', x: 0, y: 0, width: 200, height: 80, text: 'Review' }
-      const [first] = await Promise.all([access.addCanvasNode(file, node), access.addCanvasNode(file, { ...node, id: 'review' })])
+      const [first] = await Promise.all([access.addCanvasItem(file, 'node', node), access.addCanvasItem(file, 'node', { ...node, id: 'review' })])
       expect(first.id).toMatch(/^[a-f0-9]{16}$/)
       const { content } = await access.read(file)
       expect(JSON.parse(content)).toEqual({ custom: true, nodes: [{ ...node, id: first.id }, { ...node, id: 'review' }] })
-      await expect(access.addCanvasNode(file, { ...node, id: 'review' })).rejects.toThrow(/unique/)
-      await expect(access.addCanvasNode(file, { ...node, color: 'invalid' })).rejects.toThrow(/color/)
+      await expect(access.addCanvasItem(file, 'node', { ...node, id: 'review' })).rejects.toThrow(/unique/)
+      await expect(access.addCanvasItem(file, 'node', { ...node, color: 'invalid' })).rejects.toThrow(/color/)
+      expect((await access.read(file)).content).toBe(content)
+    } finally {
+      await rm(vault, { recursive: true, force: true })
+    }
+  })
+
+  it('connects existing nodes through the registered tool and rejects broken references and ID collisions', async () => {
+    const vault = await mkdtemp(path.join(os.tmpdir(), 'vault-'))
+    try {
+      const access = new FsAccess(vault, [])
+      const { ctx, registered } = fakeCtx()
+      registerTools(ctx, access)
+      const file = 'board.canvas'
+      const node = { type: 'group', x: 0, y: 0, width: 100, height: 100 }
+      await access.write(file, JSON.stringify({ nodes: [{ ...node, id: 'a' }, { ...node, id: 'b' }] }))
+      const add = (item: object) => registered.find(tool => tool.name === 'obsidian_canvas_add_edge').execute({ path: file, item })
+      const edge = { fromNode: 'a', toNode: 'b', label: 'Review', toEnd: 'arrow' }
+      const { id } = await add(edge)
+      const { content } = await access.read(file)
+      expect(JSON.parse(content).edges).toEqual([{ id, ...edge }])
+      await expect(add({ ...edge, id: 'a' })).rejects.toThrow(/unique/)
+      await expect(add({ ...edge, toNode: 'missing' })).rejects.toThrow(/unknown node/)
       expect((await access.read(file)).content).toBe(content)
     } finally {
       await rm(vault, { recursive: true, force: true })

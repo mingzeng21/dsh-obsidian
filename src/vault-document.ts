@@ -65,16 +65,23 @@ function setCanvasFields(item: Record<string, unknown>, fields: readonly string[
   }
 }
 
-export function addCanvasNode(content: string, input: unknown): { content: string; id: string } {
-  if (!isRecord(input)) throw new Error('Expected a Canvas node object')
-  const { id = randomBytes(8).toString('hex'), type, ...changes } = input
+export function addCanvasItem(content: string, kind: 'node' | 'edge', input: unknown): { content: string; id: string } {
+  if (!isRecord(input)) throw new Error(`Expected a Canvas ${kind} object`)
+  const { id = randomBytes(8).toString('hex'), ...fields } = input
   if (typeof id !== 'string' || !id) throw new Error('Expected a non-empty Canvas ID')
-  if (typeof type !== 'string' || !['text', 'file', 'link', 'group'].includes(type)) throw new Error('Invalid Canvas node type')
   const doc: unknown = JSON.parse(content)
   if (!isRecord(doc)) throw new Error('Expected a Canvas object')
-  const node = { id, type }
-  setCanvasFields(node, [...geometry, 'color', ...editableCanvasFields[type]], changes)
-  doc.nodes = [...entries(doc, 'nodes'), node]
+  const item: Record<string, unknown> = { id }
+  if (kind === 'node') {
+    const { type, ...changes } = fields
+    if (typeof type !== 'string' || !['text', 'file', 'link', 'group'].includes(type)) throw new Error('Invalid Canvas node type')
+    item.type = type
+    setCanvasFields(item, [...geometry, 'color', ...editableCanvasFields[type]], changes)
+    doc.nodes = [...entries(doc, 'nodes'), item]
+  } else {
+    setCanvasFields(item, editableCanvasFields.edge, fields)
+    doc.edges = [...entries(doc, 'edges'), item]
+  }
   validateCanvas(doc)
   return { content: JSON.stringify(doc, null, 2) + '\n', id }
 }

@@ -323,21 +323,27 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     },
     execute: (args) => access.editCanvas(args.path, args.id, args.changes),
   })))
-  unregister.push(ctx.tools.register(defineTool({
-    name: 'obsidian_canvas_add_node',
-    description: 'Append a JSON Canvas node to the top layer. Supply its type, position, size and content. Omit id to generate one.',
-    parameters: {
-      path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
-      item: { type: 'json', required: true, description: 'Node object, e.g. {"type":"text","x":0,"y":0,"width":200,"height":80,"text":"Review"}.' },
-    },
-    output: {
-      schema: { type: 'object', additionalProperties: false, properties: {
-        path: { type: 'string', required: true }, id: { type: 'string', required: true },
-      } },
-      render: (_args, result) => [{ type: 'text', text: `Added ${result.id} to ${result.path}` }],
-    },
-    execute: args => access.addCanvasNode(args.path, args.item),
-  })))
+  for (const kind of ['node', 'edge'] as const) {
+    unregister.push(ctx.tools.register(defineTool({
+      name: 'obsidian_canvas_add_' + kind,
+      description: kind === 'node'
+        ? 'Append a JSON Canvas node to the top layer. Supply its type, position, size and content. Omit id to generate one.'
+        : 'Connect two existing Canvas nodes by their IDs. Omit the edge id to generate one.',
+      parameters: {
+        path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
+        item: { type: 'json', required: true, description: kind === 'node'
+          ? 'Node object, e.g. {"type":"text","x":0,"y":0,"width":200,"height":80,"text":"Review"}.'
+          : 'Edge object with fromNode and toNode IDs and optional ends, sides, color and label.' },
+      },
+      output: {
+        schema: { type: 'object', additionalProperties: false, properties: {
+          path: { type: 'string', required: true }, id: { type: 'string', required: true },
+        } },
+        render: (_args, result) => [{ type: 'text', text: `Added ${result.id} to ${result.path}` }],
+      },
+      execute: args => access.addCanvasItem(args.path, kind, args.item),
+    })))
+  }
   if (companions.includes('defuddle')) unregister.push(registerDefuddle(ctx, access.vaultRoot))
   if (companions.includes('knap')) unregister.push(...registerKnap(ctx, access.vaultRoot))
   if (companions.includes('ob')) unregister.push(...registerHeadless(ctx, access.vaultRoot))

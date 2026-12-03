@@ -49,7 +49,7 @@ export interface VaultAccess {
   backlinks(path: string, signal?: AbortSignal): Promise<Backlink[]>
   workflow?(command: Workflow, args: WorkflowArgs, signal?: AbortSignal): Promise<string>
   queryBase?(target: string | BaseQueryTarget, view?: string, signal?: AbortSignal): Promise<JsonValue[] | string>
-  addCanvasNode(path: string, item: JsonValue): Promise<{ path: string; id: string }>
+  addCanvasItem(path: string, kind: 'node' | 'edge', item: JsonValue): Promise<{ path: string; id: string }>
   editCanvas(path: string, id: string, changes: JsonValue): Promise<{ path: string; id: string }>
   write(path: string, content: string): Promise<WriteResult>
   append(path: string, content: string): Promise<AppendResult>

@@ -49,7 +49,7 @@ describe('vaultWorkspaceOnly', () => {
   it('keeps tools globally available by default', async () => {
     const h = host()
     await apply(h.ctx, config)
-    expect(h.global.size).toBe(14)
+    expect(h.global.size).toBe(15)
   })
 
   it('registers tools only for agents inside the vault, including existing agents', async () => {
@@ -57,7 +57,7 @@ describe('vaultWorkspaceOnly', () => {
     const h = host([existing])
     await apply(h.ctx, { ...config, vaultWorkspaceOnly: true })
     expect(h.global.size).toBe(0)
-    expect(existing.tools.size).toBe(14)
+    expect(existing.tools.size).toBe(15)
 
     const nested = fakeAgent(path.resolve('/tmp/vault/subdir'))
     const sibling = fakeAgent(path.resolve('/tmp/vault-other'))
@@ -65,7 +65,7 @@ describe('vaultWorkspaceOnly', () => {
     h.emit('agent/created', nested.agent)
     h.emit('agent/created', sibling.agent)
     h.emit('agent/created', unknown.agent)
-    expect(nested.tools.size).toBe(14)
+    expect(nested.tools.size).toBe(15)
     expect(sibling.tools.size).toBe(0)
     expect(unknown.tools.size).toBe(0)
 
@@ -81,13 +81,13 @@ describe('vaultWorkspaceOnly', () => {
     const h = host([inside, outside])
     let current = config
     await apply(h.ctx, { get: () => current })
-    expect(h.global.size).toBe(14)
+    expect(h.global.size).toBe(15)
 
     current = { ...config, vaultPath: nextVault, vaultWorkspaceOnly: true }
     vi.mocked(setupAccess).mockResolvedValueOnce({ vaultRoot: nextVault, access: new FsAccess(nextVault, []) })
     h.emit('loader/volatile-update', undefined)
     expect(h.global.size).toBe(0)
-    await vi.waitFor(() => expect(inside.tools.size).toBe(14))
+    await vi.waitFor(() => expect(inside.tools.size).toBe(15))
     expect(outside.tools.size).toBe(0)
 
     h.dispose()
@@ -103,6 +103,6 @@ describe('vaultWorkspaceOnly', () => {
 
     current = config
     h.emit('loader/volatile-update', undefined)
-    await vi.waitFor(() => expect(h.global.size).toBe(14))
+    await vi.waitFor(() => expect(h.global.size).toBe(15))
   })
 })

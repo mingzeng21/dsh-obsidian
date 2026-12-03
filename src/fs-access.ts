@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { addCanvasNode, editCanvasDocument, validateVaultDocument } from './vault-document.js'
+import { addCanvasItem, editCanvasDocument, validateVaultDocument } from './vault-document.js'
 import { mkdir, readFile, writeFile, rename, realpath, rm, stat } from 'node:fs/promises'
 import { parseFrontmatter, setFrontmatterProperty, deleteFrontmatterProperty } from './frontmatter.js'
 import { extractTags } from './tags.js'
@@ -92,8 +92,8 @@ export class FsAccess implements VaultAccess {
     return out
   }
 
-  addCanvasNode(filePath: string, item: JsonValue) {
-    return this.updateCanvas(filePath, content => addCanvasNode(content, item))
+  addCanvasItem(filePath: string, kind: 'node' | 'edge', item: JsonValue) {
+    return this.updateCanvas(filePath, content => addCanvasItem(content, kind, item))
   }
 
   editCanvas(filePath: string, id: string, changes: JsonValue) {
