@@ -536,6 +536,10 @@ export const workflows = {
     description: "Remove a property from the selected or active note.",
     parameters: { ...target, name: { type: 'string', required: true, description: 'Property name to remove.' } },
   },
+  move: {
+    description: "Move a selected or active file to a folder or new file path using desktop link-update settings.",
+    parameters: { ...target, to: { type: 'string', required: true, description: 'Destination folder or new file path inside the vault.' } },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
@@ -641,7 +645,9 @@ export function workflowArgs(vaultRoot: string, command: Workflow, args: Workflo
     if (key === 'line' && (!Number.isSafeInteger(value) || Number(value) < 1)) throw new Error('line must be a positive integer')
     if (key === 'status' && ([...text].length !== 1 || /[\r\n]/.test(text))) throw new Error('status must be a single task marker')
     const folderArg = key === 'folder' || (key === 'path' && (command === 'search' || command === 'search:context'))
-    if (command === 'folder' && key === 'path') {
+    if (command === 'move' && key === 'to') {
+      text = canonical(text, true) || '/'
+    } else if (command === 'folder' && key === 'path') {
       text = canonical(text, true) || '/'
     } else if (folderArg) {
       text = canonical(text, true)
