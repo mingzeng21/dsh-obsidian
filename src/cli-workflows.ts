@@ -540,6 +540,10 @@ export const workflows = {
     description: "Move a selected or active file to a folder or new file path using desktop link-update settings.",
     parameters: { ...target, to: { type: 'string', required: true, description: 'Destination folder or new file path inside the vault.' } },
   },
+  rename: {
+    description: "Rename the selected or active file in its current folder using desktop link-update settings.",
+    parameters: { ...target, name: { type: 'string', required: true, description: 'New file name in the same folder.' } },
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
@@ -632,7 +636,7 @@ export function workflowArgs(vaultRoot: string, command: Workflow, args: Workflo
     if (value === true) { argv.push(key); continue }
     let text = String(value)
     const componentName = (key === 'id' && command.startsWith('plugin:')) ||
-      (key === 'name' && /^(?:theme|snippet):/.test(command))
+      (key === 'name' && (command === 'rename' || /^(?:theme|snippet):/.test(command)))
     if (componentName && (/[\\/]/.test(text) || text === '..' || text === '.')) throw new Error('Expected a component name, not a path')
     if (command === 'web' && key === 'url' && !['http:', 'https:'].includes(new URL(text).protocol)) {
       throw new Error('Web viewer requires an HTTP or HTTPS URL')
