@@ -39,6 +39,58 @@ const search = {
 } as const
 
 export const workflows = {
+  'plugin:reload': {
+    description: "Reload a plugin (for developers)",
+    parameters: {
+      id: { type: 'string', required: true, description: "Plugin ID" },
+    },
+  },
+  'dev:debug': {
+    description: "Attach/detach Chrome DevTools Protocol debugger",
+    parameters: {
+      on: { type: 'boolean', description: "Attach debugger" },
+      off: { type: 'boolean', description: "Detach debugger" },
+    },
+  },
+  'dev:screenshot': {
+    description: "Take a screenshot",
+    parameters: {
+      path: { type: 'string', description: "Output file path" },
+    },
+  },
+  'dev:dom': {
+    description: "Query DOM elements",
+    parameters: {
+      selector: { type: 'string', required: true, description: "CSS selector" },
+      total: total,
+      text: { type: 'boolean', description: "Return text content" },
+      inner: { type: 'boolean', description: "Return innerHTML instead of outerHTML" },
+      all: { type: 'boolean', description: "Return all matches instead of first" },
+      attr: { type: 'string', description: "Get attribute value" },
+      css: { type: 'string', description: "Get CSS property value" },
+    },
+  },
+  'dev:css': {
+    description: "Inspect CSS with source locations",
+    parameters: {
+      selector: { type: 'string', required: true, description: "CSS selector" },
+      prop: { type: 'string', description: "Filter by property name" },
+    },
+  },
+  'dev:console': {
+    description: "Show captured console messages",
+    parameters: {
+      clear: { type: 'boolean', description: "Clear the console buffer" },
+      limit: { type: 'integer', description: "Max messages to show (default 50)" },
+      level: { type: 'string', enum: ['log', 'warn', 'error', 'info', 'debug'], description: "Filter by log level" },
+    },
+  },
+  'dev:errors': {
+    description: "Show captured errors",
+    parameters: {
+      clear: { type: 'boolean', description: "Clear the error buffer" },
+    },
+  },
   commands: {
     description: "List available commands",
     parameters: {
