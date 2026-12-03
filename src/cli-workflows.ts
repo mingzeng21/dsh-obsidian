@@ -39,6 +39,38 @@ const search = {
 } as const
 
 export const workflows = {
+  outline: {
+    description: "Show headings for the current file",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      format: { type: 'string', enum: ['tree', 'md', 'json'], description: "Output format (default: tree)" },
+      total: total,
+    },
+  },
+  wordcount: {
+    description: "Count words and characters",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      words: { type: 'boolean', description: "Return word count only" },
+      characters: { type: 'boolean', description: "Return character count only" },
+    },
+  },
+  folder: {
+    description: "Show folder info",
+    parameters: {
+      path: { type: 'string', required: true, description: "Folder path" },
+      info: { type: 'string', enum: ['files', 'folders', 'size'], description: "Return specific info only" },
+    },
+  },
+  folders: {
+    description: "List folders in the vault",
+    parameters: {
+      folder: folder,
+      total: total,
+    },
+  },
   templates: {
     description: "List templates",
     parameters: {
@@ -158,7 +190,9 @@ export function workflowArgs(vaultRoot: string, command: Workflow, args: Workflo
     if (key === 'line' && (!Number.isSafeInteger(value) || Number(value) < 1)) throw new Error('line must be a positive integer')
     if (key === 'status' && ([...text].length !== 1 || /[\r\n]/.test(text))) throw new Error('status must be a single task marker')
     const folderArg = key === 'folder' || (key === 'path' && (command === 'search' || command === 'search:context'))
-    if (folderArg) {
+    if (command === 'folder' && key === 'path') {
+      text = canonical(text, true) || '/'
+    } else if (folderArg) {
       text = canonical(text, true)
       if (!text) continue // A root folder is equivalent to an unscoped native query.
     } else if (key === 'path' || key === 'file' || key === 'template' || (key === 'name' && (command === 'create' || command === 'unique'))) {

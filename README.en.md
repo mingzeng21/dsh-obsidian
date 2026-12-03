@@ -120,6 +120,10 @@ The following tools require an enabled and available desktop CLI. They return na
 
 `obsidian_templates`, `obsidian_template_read`, `obsidian_template_insert`
 
+**Note structure and statistics**　Inspect headings, word and character counts, folder statistics and subfolders.
+
+`obsidian_outline`, `obsidian_wordcount`, `obsidian_folder`, `obsidian_folders`
+
 All tool path arguments are relative to the vault root (e.g. `Folder/note.md`); paths returned to the agent always use `/`.
 
 ## Safety

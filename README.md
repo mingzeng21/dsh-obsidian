@@ -120,6 +120,10 @@ dsh plugin --profile web remove dsh-obsidian
 
 `obsidian_templates`, `obsidian_template_read`, `obsidian_template_insert`
 
+**笔记结构和统计**　查询标题大纲、字数与字符数、目录信息和子目录。
+
+`obsidian_outline`, `obsidian_wordcount`, `obsidian_folder`, `obsidian_folders`
+
 所有工具的路径参数都相对于 vault 根目录（例如 `Folder/Note.md`）；返回给 agent 的路径统一使用 `/`。
 
 ## 安全性
