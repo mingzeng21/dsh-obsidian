@@ -516,6 +516,10 @@ export const workflows = {
     description: "List vault files from the desktop index, optionally returning only the count.",
     parameters: { folder, ext: { type: 'string', description: 'File extension without a leading dot.' }, total },
   },
+  bases: {
+    description: "List all Bases files in the selected vault.",
+    parameters: {},
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
