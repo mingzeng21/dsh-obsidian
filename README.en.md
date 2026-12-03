@@ -8,7 +8,7 @@ Connect [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`ds
 
 ## What it does
 
-The plugin uses the configured vault or detects one from Obsidian on startup. Its 13 default tools cover note operations, search, backlinks, and Canvas editing. An available, enabled desktop CLI adds desktop note operations, native search, property and tag queries, Bases, daily notes, tasks, and link analysis.
+The plugin uses the configured vault or detects one from Obsidian on startup. Its 14 default tools cover note operations, search, backlinks, and Canvas editing. An available, enabled desktop CLI adds desktop note operations, native search, property and tag queries, Bases, daily notes, tasks, and link analysis.
 
 ## Features
 
@@ -89,6 +89,7 @@ In the DSH v0.2.3-alpha.3 Web UI, open **Plugins → dsh-obsidian → obsidian c
 | `obsidian_frontmatter` | Read only a note's YAML properties |
 | `obsidian_backlinks` | Find notes linking to a note via `[[wikilinks]]` |
 | `obsidian_write` | Create or overwrite a Markdown, Canvas, or Bases file with its full contents. Creates parent directories |
+| `obsidian_canvas_add_node` | Append a text, file, link or group node using `path` and `item`, e.g. `{"type":"text","x":0,"y":0,"width":200,"height":80,"text":"Review"}`. Omit `item.id` for a generated ID. |
 | `obsidian_canvas_edit` | Edit fields of an existing node or edge by ID, e.g. `{"path":"Review.canvas","id":"review","changes":{"text":"Ready for review"}}` |
 | `obsidian_base_query` | Query filtered, sorted rows and computed columns through the desktop CLI, e.g. `{"path":"Projects.base","view":"In review"}`. Omit `view` for the first view. Select by `{"file":"Projects.base"}`, vault path or active Base. Get JSON rows by default or request native `csv`, `tsv`, `md` or `paths` text |
 | `obsidian_append` | Append text to the end of a note |

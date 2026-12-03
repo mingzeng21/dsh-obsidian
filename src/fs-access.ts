@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { editCanvasDocument, validateVaultDocument } from './vault-document.js'
+import { addCanvasNode, editCanvasDocument, validateVaultDocument } from './vault-document.js'
 import { mkdir, readFile, writeFile, rename, realpath, rm, stat } from 'node:fs/promises'
 import { parseFrontmatter, setFrontmatterProperty, deleteFrontmatterProperty } from './frontmatter.js'
 import { extractTags } from './tags.js'
@@ -92,13 +92,21 @@ export class FsAccess implements VaultAccess {
     return out
   }
 
-  async editCanvas(filePath: string, id: string, changes: JsonValue): Promise<{ path: string; id: string }> {
+  addCanvasNode(filePath: string, item: JsonValue) {
+    return this.updateCanvas(filePath, content => addCanvasNode(content, item))
+  }
+
+  editCanvas(filePath: string, id: string, changes: JsonValue) {
+    return this.updateCanvas(filePath, content => ({ id, content: editCanvasDocument(content, id, changes) }))
+  }
+
+  private async updateCanvas(filePath: string, change: (content: string) => { id: string; content: string }) {
     const abs = guardPath(this.vaultRoot, filePath)
     if (path.extname(abs).toLowerCase() !== '.canvas') throw new Error('Expected a .canvas file')
     return withCanvasWrite(abs, async () => {
       const before = await readFile(abs, 'utf8')
-      const next = editCanvasDocument(before, id, changes)
-      await this.atomicWrite(abs, next, before)
+      const { id, content } = change(before)
+      await this.atomicWrite(abs, content, before)
       return { path: normalizeVaultPath(path.relative(this.vaultRoot, abs)), id }
     })
   }

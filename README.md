@@ -8,7 +8,7 @@
 
 ## 它能帮你做什么
 
-插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 13 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，可操作桌面当前笔记、原生搜索和正文、查询属性与标签，也可使用 Bases、日记、任务和链接分析。
+插件启动时会找到配置的 vault，或从 Obsidian 自动探测。默认提供 14 个工具，用于笔记读写、搜索、反链查询和 Canvas 编辑。启用可用的 Obsidian CLI 后，可操作桌面当前笔记、原生搜索和正文、查询属性与标签，也可使用 Bases、日记、任务和链接分析。
 
 ## 特性
 
@@ -89,6 +89,7 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_frontmatter` | 只读笔记的 YAML 属性 |
 | `obsidian_backlinks` | 找出链接到某篇笔记的笔记（`[[wikilink]]`） |
 | `obsidian_write` | 用完整内容创建或覆盖 Markdown、Canvas 或 Bases 文件，自动创建父目录 |
+| `obsidian_canvas_add_node` | 按 `path` 和 `item` 增加文字、文件、链接或分组节点。例如 `{"type":"text","x":0,"y":0,"width":200,"height":80,"text":"评审"}`。省略 `item.id` 时返回自动生成的 ID。 |
 | `obsidian_canvas_edit` | 按 ID 修改现有节点或连线的指定字段，例如 `{"path":"评审.canvas","id":"review","changes":{"text":"等待验收"}}` |
 | `obsidian_base_query` | 用桌面 CLI 查询指定视图，返回筛选、排序和公式计算后的行。例如 `{"path":"项目.base","view":"待评审"}`。省略 `view` 时查询第一个视图。可用 `{"file":"项目.base"}`、库内路径或活动 Base 查询；默认返回 JSON 行，`format` 还支持 `csv`、`tsv`、`md`、`paths` 文本 |
 | `obsidian_append` | 向笔记末尾追加内容 |

@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { parse as parseYaml } from 'yaml'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -51,6 +52,33 @@ const canvasEnums: Record<string, readonly string[]> = {
 }
 const geometry = ['x', 'y', 'width', 'height']
 
+function setCanvasFields(item: Record<string, unknown>, fields: readonly string[], changes: Record<string, unknown>): void {
+  for (const [key, value] of Object.entries(changes)) {
+    if (!fields.includes(key)) throw new Error(`Cannot edit ${key} on Canvas item ${item.id}`)
+    if (geometry.includes(key) ? !Number.isInteger(value) : typeof value !== 'string') {
+      throw new Error(`Invalid value for Canvas field ${key}`)
+    }
+    if (canvasEnums[key] && !canvasEnums[key].includes(String(value))) throw new Error(`Invalid Canvas ${key}`)
+    if (key === 'subpath' && !String(value).startsWith('#')) throw new Error('Canvas subpath must start with #')
+    if (key === 'color' && !/^(?:[1-6]|#[0-9a-f]{6})$/i.test(String(value))) throw new Error('Invalid Canvas color')
+    item[key] = value
+  }
+}
+
+export function addCanvasNode(content: string, input: unknown): { content: string; id: string } {
+  if (!isRecord(input)) throw new Error('Expected a Canvas node object')
+  const { id = randomBytes(8).toString('hex'), type, ...changes } = input
+  if (typeof id !== 'string' || !id) throw new Error('Expected a non-empty Canvas ID')
+  if (typeof type !== 'string' || !['text', 'file', 'link', 'group'].includes(type)) throw new Error('Invalid Canvas node type')
+  const doc: unknown = JSON.parse(content)
+  if (!isRecord(doc)) throw new Error('Expected a Canvas object')
+  const node = { id, type }
+  setCanvasFields(node, [...geometry, 'color', ...editableCanvasFields[type]], changes)
+  doc.nodes = [...entries(doc, 'nodes'), node]
+  validateCanvas(doc)
+  return { content: JSON.stringify(doc, null, 2) + '\n', id }
+}
+
 export function editCanvasDocument(content: string, id: string, changes: unknown): string {
   if (!isRecord(changes) || !Object.keys(changes).length) throw new Error('Canvas changes must be a non-empty object')
   const doc: unknown = JSON.parse(content)
@@ -60,16 +88,7 @@ export function editCanvasDocument(content: string, id: string, changes: unknown
   const item = node ?? entries(doc, 'edges').find(item => item.id === id)
   if (!item) throw new Error(`No Canvas node or edge with ID ${id}`)
   const fields = node ? [...geometry, 'color', ...editableCanvasFields[String(node.type)]] : editableCanvasFields.edge
-  for (const [key, value] of Object.entries(changes)) {
-    if (!fields.includes(key)) throw new Error(`Cannot edit ${key} on Canvas item ${id}`)
-    if (geometry.includes(key) ? !Number.isInteger(value) : typeof value !== 'string') {
-      throw new Error(`Invalid value for Canvas field ${key}`)
-    }
-    if (canvasEnums[key] && !canvasEnums[key].includes(String(value))) throw new Error(`Invalid Canvas ${key}`)
-    if (key === 'subpath' && !String(value).startsWith('#')) throw new Error('Canvas subpath must start with #')
-    if (key === 'color' && !/^(?:[1-6]|#[0-9a-f]{6})$/i.test(String(value))) throw new Error('Invalid Canvas color')
-    item[key] = value
-  }
+  setCanvasFields(item, fields, changes)
   validateCanvas(doc)
   return JSON.stringify(doc, null, 2) + '\n'
 }
