@@ -39,6 +39,81 @@ const search = {
 } as const
 
 export const workflows = {
+  history: {
+    description: "List file history versions",
+    parameters: {
+      file: target.file,
+      path: target.path,
+    },
+  },
+  'history:list': {
+    description: "List files with history",
+    parameters: {},
+  },
+  'history:read': {
+    description: "Read a file history version",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      version: { type: 'integer', description: "Version number (default: 1)" },
+    },
+  },
+  'history:restore': {
+    description: "Restore a file history version",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      version: { type: 'integer', required: true, description: "Version number" },
+    },
+  },
+  'history:open': {
+    description: "Open file recovery",
+    parameters: {
+      file: target.file,
+      path: target.path,
+    },
+  },
+  diff: {
+    description: "List or diff local/sync versions",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      from: { type: 'integer', description: "Version number to diff from" },
+      to: { type: 'integer', description: "Version number to diff to" },
+      filter: { type: 'string', enum: ['local', 'sync'], description: "Filter by version source" },
+    },
+  },
+  'sync:history': {
+    description: "List sync version history for a file",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      total: total,
+    },
+  },
+  'sync:read': {
+    description: "Read a sync version",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      version: { type: 'integer', required: true, description: "Version number" },
+    },
+  },
+  'sync:restore': {
+    description: "Restore a sync version",
+    parameters: {
+      file: target.file,
+      path: target.path,
+      version: { type: 'integer', required: true, description: "Version number" },
+    },
+  },
+  'sync:open': {
+    description: "Open sync history",
+    parameters: {
+      file: target.file,
+      path: target.path,
+    },
+  },
   'vault:open': {
     description: 'Open or focus a registered desktop vault by name or ID using Obsidian URI. DSH remains bound to its configured vault.',
     parameters: { name: { type: 'string', required: true, description: 'Registered vault name or ID.' } },
