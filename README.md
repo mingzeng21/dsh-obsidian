@@ -110,6 +110,7 @@ dsh plugin --profile web remove dsh-obsidian
 | `obsidian_cli_move` | 按文件名、路径或活动文件移动，`to` 可传目标目录或新文件路径，链接随桌面设置更新。 |
 | `obsidian_rename` | 在原目录重命名指定或活动文件，由桌面端处理扩展名及链接。 |
 | `obsidian_cli_delete` | 交给桌面 CLI 移入回收站，返回原生命令的状态消息。显式传 `permanent:true` 会跳过回收站。 |
+| `obsidian_base_views` | 列出桌面当前打开的 Base 的视图。 |
 | `obsidian_file`、`obsidian_cli_read` | 查看桌面文件信息或读取正文；省略目标使用该库的活动笔记，也可传 `file` 或 `path` |
 | `obsidian_open`、`obsidian_create` | 打开文件或创建笔记。新标签页打开用 `{"path":"项目/方案.md","newtab":true}`；创建后打开需加 `open:true` |
 | `obsidian_cli_search`、`obsidian_search_context`、`obsidian_search_open` | 原生搜索返回文件、返回带行号的匹配，或打开搜索面板。前两项支持目录、大小写和文件数限制，例如 `{"query":"TokenBlue","path":"项目","case":true,"format":"json"}` |

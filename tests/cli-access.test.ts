@@ -108,6 +108,7 @@ describe('native desktop tools', () => {
     ['obsidian_cli_move', { path: 'one.md', to: 'notes' }, ["move","path=one.md","to=notes"]],
     ['obsidian_rename', { file: 'one', name: 'Final' }, ["rename","file=one","name=Final"]],
     ['obsidian_cli_delete', { path: 'one.md', permanent: false }, ["delete","path=one.md"]],
+    ['obsidian_base_views', {}, ["base:views"]],
     ['obsidian_open', { path: 'notes\\one.md', newtab: true }, ['open', 'path=notes/one.md', 'newtab']],
     ['obsidian_cli_search', { path: '.', query: 'Case Sensitive', case: true }, ['search', 'query=Case Sensitive', 'case']],
     ['obsidian_cli_append', { path: 'notes/one.md', heading: 'Project', content: 'A=B' }, ['append', 'path=notes/one.md', 'heading=Project', 'content=A=B']],

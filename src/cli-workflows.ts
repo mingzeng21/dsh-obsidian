@@ -548,6 +548,10 @@ export const workflows = {
     description: "Send the selected or active file to trash through the desktop CLI. Set permanent=true to bypass trash.",
     parameters: { ...target, permanent: { type: 'boolean', description: 'Permanently delete instead of sending to trash.' } },
   },
+  'base:views': {
+    description: "List the views of the active Bases file in Obsidian.",
+    parameters: {},
+  },
   file: { description: 'Get desktop file information, including the path of the active file when no target is given.', parameters: target },
   read: { description: 'Read note contents from the desktop by file name or vault path. Omit both to read the active note.', parameters: target },
   open: { description: 'Open a file in Obsidian, optionally in a new tab.', parameters: { ...target, newtab } },
