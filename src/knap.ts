@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { registerTool } from './register-tool.js'
 import { companionPath } from './companion-path.js'
 import { run } from './spawn.js'
 
@@ -26,14 +27,14 @@ export function registerKnap(ctx: Context, root: string): (() => void)[] {
   }
 
   return [
-    ctx.tools.register(defineTool({
+    registerTool(ctx, defineTool({
       name: 'obsidian_knap_validate', description: 'Validate Knap template syntax before rendering.', parameters: { template }, output,
       execute: async (args, execution) => {
         const result = await run('knap', ['validate', await companionPath(root, args.template)], { cwd: root, signal: execution.signal })
         return result.stdout || result.stderr
       },
     })),
-    ctx.tools.register(defineTool({
+    registerTool(ctx, defineTool({
       name: 'obsidian_knap_render', description: 'Render Markdown with Knap from a JSON object or data file.',
       parameters: { template, data, variables: { type: 'object', additionalProperties: true, description: 'Inline JSON variables.' },
         output: { type: 'string', description: 'Optional vault-relative output file. Replaces existing contents.' } }, output,
@@ -42,7 +43,7 @@ export function registerKnap(ctx: Context, root: string): (() => void)[] {
         return render('render', args.template, args.data, args.variables, flags, execution.signal)
       },
     })),
-    ctx.tools.register(defineTool({
+    registerTool(ctx, defineTool({
       name: 'obsidian_knap_batch', description: 'Render one note per CSV row or JSON object. Knap detects duplicate filenames and can preview paths.',
       parameters: { template, data, rows: { type: 'array', items: { type: 'object', additionalProperties: true }, description: 'Inline JSON records.' },
         outputDir: { type: 'string', required: true, description: 'Vault-relative output directory.' },

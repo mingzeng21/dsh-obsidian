@@ -1,6 +1,7 @@
 import { registerKnap } from './knap.js'
 import { registerDefuddle } from './defuddle.js'
 import { registerHeadless } from './headless.js'
+import { registerTool } from './register-tool.js'
 import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -8,7 +9,7 @@ import { baseFormats, type VaultAccess } from './access.js'
 
 export function registerTools(ctx: Context, access: VaultAccess, companions: readonly string[] = []): () => void {
   const unregister: Array<() => void> = []
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_list',
     description: 'List vault files by extension, optionally under a subdirectory. Defaults to Markdown notes.',
     parameters: {
@@ -34,7 +35,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.list(args.dir, args.limit, args.ext),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_search',
     description: 'Full-text search the Obsidian vault. Returns matching lines with surrounding context.',
     parameters: {
@@ -64,7 +65,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args, execution) => access.search(args.query, { dir: args.dir, context: args.context, limit: args.limit }, execution.signal),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_read',
     description: 'Read a Markdown note, Bases YAML, or Canvas JSON by its path relative to the vault root (e.g. "Folder/Note.md").',
     parameters: {
@@ -85,7 +86,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.read(args.path),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_frontmatter',
     description: 'Read only the YAML frontmatter (properties) of a note.',
     parameters: {
@@ -105,7 +106,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.frontmatter(args.path),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_backlinks',
     description: 'Find notes that link to the given note via [[wikilinks]].',
     parameters: {
@@ -130,7 +131,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args, execution) => access.backlinks(args.path, execution.signal),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_write',
     description: 'Create or overwrite a Markdown note, Bases YAML (.base), or JSON Canvas (.canvas). Parent directories are created as needed.',
     parameters: {
@@ -150,7 +151,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.write(args.path, args.content),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_append',
     description: 'Append text to the end of a note, creating it if it does not exist.',
     parameters: {
@@ -169,7 +170,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.append(args.path, args.content),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_move',
     description: 'Move or rename a note. [[wikilinks]] pointing to it are updated automatically.',
     parameters: {
@@ -190,7 +191,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args, execution) => access.move(args.from, args.to, execution.signal),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_delete',
     description: 'Move a note to the vault trash (.trash/). Reversible; never permanently deletes.',
     parameters: {
@@ -209,7 +210,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.delete(args.path),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_set_property',
     description: 'Set or update a single frontmatter property (YAML) on a note.',
     parameters: {
@@ -231,7 +232,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.setProperty(args.path, args.key, args.value),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_delete_property',
     description: 'Remove a frontmatter property from a note.',
     parameters: {
@@ -252,7 +253,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.deleteProperty(args.path, args.key),
   })))
 
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_tags',
     description: 'List all tags in the vault with usage counts.',
     parameters: {
@@ -281,7 +282,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     const existingNames = new Set<Workflow>(['delete', 'move', 'backlinks', 'read', 'append', 'search', 'tags'])
     for (const command of Object.keys(workflows) as Workflow[]) {
       const { description, parameters } = workflows[command]
-      unregister.push(ctx.tools.register(defineTool({
+      unregister.push(registerTool(ctx, defineTool({
         name: (existingNames.has(command) ? 'obsidian_cli_' : 'obsidian_') + command.replace(':', '_'),
         description, parameters,
         output: { schema: { type: 'string' }, render: (_args, text) => [{ type: 'text', text }] },
@@ -291,7 +292,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
   }
   if (access.queryBase) {
     const query = access.queryBase.bind(access)
-    unregister.push(ctx.tools.register(defineTool({
+    unregister.push(registerTool(ctx, defineTool({
       name: 'obsidian_base_query',
       description: 'Query a Bases view in Obsidian and return its filtered, sorted rows and computed columns.',
       parameters: {
@@ -307,7 +308,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
       execute: (args, execution) => query({ path: args.path, file: args.file, format: args.format }, args.view, execution.signal),
     })))
   }
-  unregister.push(ctx.tools.register(defineTool({
+  unregister.push(registerTool(ctx, defineTool({
     name: 'obsidian_canvas_edit',
     description: 'Edit an existing Canvas node or edge by ID. Supply only the fields to change.',
     parameters: {
@@ -324,7 +325,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     execute: (args) => access.editCanvas(args.path, args.id, args.changes),
   })))
   for (const kind of ['node', 'edge'] as const) {
-    unregister.push(ctx.tools.register(defineTool({
+    unregister.push(registerTool(ctx, defineTool({
       name: 'obsidian_canvas_add_' + kind,
       description: kind === 'node'
         ? 'Append a JSON Canvas node to the top layer. Supply its type, position, size and content. Omit id to generate one.'

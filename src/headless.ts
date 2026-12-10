@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool, type ParameterSchemaSpec } from '@deepseek-ai/dsh-tools'
+import { registerTool } from './register-tool.js'
 import { run } from './spawn.js'
 
 const json = { type: 'boolean', description: 'Request native JSON output.' } as const
@@ -38,7 +39,7 @@ const commands = {
 const accountCommands = new Set(['sync-list-local', 'sync-list-remote', 'sync-create-remote', 'publish-list-sites', 'publish-create-site'])
 
 export function registerHeadless(ctx: Context, vaultRoot: string): (() => void)[] {
-  return Object.entries(commands).map(([command, parameters]) => ctx.tools.register(defineTool({
+  return Object.entries(commands).map(([command, parameters]) => registerTool(ctx, defineTool({
     name: 'obsidian_headless_' + command.replaceAll('-', '_'),
     description: 'Use Obsidian Headless: ob ' + command + (accountCommands.has(command) ? ' (account scope).' : ' for the configured vault.'),
     parameters,

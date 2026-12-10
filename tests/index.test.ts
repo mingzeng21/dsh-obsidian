@@ -94,6 +94,39 @@ describe('vaultWorkspaceOnly', () => {
     expect(inside.tools.size).toBe(0)
   })
 
+  it('stays loaded when obsidian_search is already registered', async () => {
+    const h = host()
+    const owned = new Set(['obsidian_search'])
+    h.ctx.tools.register = ((definition: { name: string }) => {
+      if (owned.has(definition.name)) {
+        throw new Error(`tool "${definition.name}" is already registered (for a per-agent variant, register through that agent's \`agent.ctx\` instead)`)
+      }
+      owned.add(definition.name)
+      return () => { owned.delete(definition.name) }
+    }) as Context['tools']['register']
+    await apply(h.ctx, config)
+    expect(h.ctx.logger.info).toHaveBeenCalledWith('Using Obsidian vault %s', path.resolve('/tmp/vault'))
+    expect(owned.size).toBe(15)
+    expect(owned.has('obsidian_read')).toBe(true)
+    expect([...owned].filter((name) => name === 'obsidian_search')).toHaveLength(1)
+    expect(h.ctx.logger.warn).toHaveBeenCalledWith(
+      'skipping tool %s because it is already registered: %s',
+      'obsidian_search',
+      expect.stringContaining('obsidian_search'),
+    )
+    h.dispose()
+    expect([...owned]).toEqual(['obsidian_search'])
+  })
+
+  it('still fails to load when tool registration throws for another reason', async () => {
+    const h = host()
+    h.ctx.tools.register = (() => {
+      throw new Error('registry offline')
+    }) as Context['tools']['register']
+    await expect(apply(h.ctx, config)).rejects.toThrow('registry offline')
+    expect(h.ctx.logger.warn).not.toHaveBeenCalled()
+  })
+
   it('can configure a vault after startup with no auto-detected vault', async () => {
     const h = host()
     let current = { ...config, vaultPath: '' }

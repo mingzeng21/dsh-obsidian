@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -162,5 +162,91 @@ describe('registerTools', () => {
     } finally {
       await rm(vault, { recursive: true, force: true })
     }
+  })
+})
+
+const filesystemTools = [
+  'obsidian_list', 'obsidian_search', 'obsidian_read', 'obsidian_frontmatter',
+  'obsidian_backlinks', 'obsidian_write', 'obsidian_append', 'obsidian_move', 'obsidian_delete',
+  'obsidian_set_property', 'obsidian_delete_property', 'obsidian_tags', 'obsidian_canvas_edit', 'obsidian_canvas_add_node', 'obsidian_canvas_add_edge',
+]
+
+function strictRegistry(taken: readonly string[] = [], detail = ' (for a per-agent variant, register through that agent\'s `agent.ctx` instead)') {
+  const names = new Set(taken)
+  const registered: Array<{ name: string }> = []
+  const warn = vi.fn()
+  const ctx = {
+    logger: { warn },
+    tools: {
+      register: (definition: { name: string }) => {
+        if (names.has(definition.name)) {
+          throw new Error(`tool "${definition.name}" is already registered${detail}`)
+        }
+        names.add(definition.name)
+        registered.push(definition)
+        return () => { names.delete(definition.name) }
+      },
+    },
+  } as unknown as Context
+  return { ctx, names, registered, warn }
+}
+
+describe('tool names shared with another plugin', () => {
+  it('registers obsidian_search when the name is free', () => {
+    const host = strictRegistry()
+    const unregister = registerTools(host.ctx, fakeAccess)
+    expect(host.registered.map((tool) => tool.name)).toEqual(filesystemTools)
+    expect(host.warn).not.toHaveBeenCalled()
+    unregister()
+    expect(host.names.size).toBe(0)
+  })
+
+  it.each([
+    ' (for a per-agent variant, register through that agent\'s `agent.ctx` instead)',
+    ' in this scope',
+  ])('skips obsidian_search when the host reports it is already registered%s', (detail) => {
+    const host = strictRegistry(['obsidian_search'], detail)
+    const unregister = registerTools(host.ctx, fakeAccess)
+    expect(host.registered.map((tool) => tool.name)).toEqual(filesystemTools.filter((name) => name !== 'obsidian_search'))
+    expect(host.names.has('obsidian_search')).toBe(true)
+    expect(host.warn).toHaveBeenCalledTimes(1)
+    expect(host.warn).toHaveBeenCalledWith(
+      'skipping tool %s because it is already registered: %s',
+      'obsidian_search',
+      `tool "obsidian_search" is already registered${detail}`,
+    )
+    unregister()
+    expect([...host.names]).toEqual(['obsidian_search'])
+  })
+
+  it('leaves an earlier plugin\'s tools in place when every name is already registered', () => {
+    const host = strictRegistry()
+    const first = registerTools(host.ctx, fakeAccess)
+    host.registered.splice(0)
+    const second = registerTools(host.ctx, fakeAccess)
+    expect(host.registered).toEqual([])
+    expect(host.warn).toHaveBeenCalledTimes(filesystemTools.length)
+    second()
+    expect(host.names.size).toBe(filesystemTools.length)
+    first()
+    expect(host.names.size).toBe(0)
+  })
+
+  it('still fails registration when the host rejects a tool for another reason', () => {
+    const registered: string[] = []
+    const warn = vi.fn()
+    const ctx = {
+      logger: { warn },
+      tools: {
+        register: (definition: { name: string }) => {
+          if (definition.name === 'obsidian_search') throw new Error('registry offline')
+          registered.push(definition.name)
+          return () => {}
+        },
+      },
+    } as unknown as Context
+    expect(() => registerTools(ctx, fakeAccess)).toThrow('registry offline')
+    expect(registered).toEqual(['obsidian_list'])
+    expect(warn).not.toHaveBeenCalled()
   })
 })
