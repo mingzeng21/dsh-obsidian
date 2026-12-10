@@ -142,7 +142,7 @@ Run the install command again to update. Use `dsh plugin --profile web list` to 
 
 ## Development
 
-The plugin requires Node.js ≥ 22.12.0. When running DSH from npm or source, use a Node.js version supported by your DSH host as well. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
+The plugin requires Node.js ≥ 22.12.0. When running DSH from npm or source, use a Node.js version supported by your DSH host as well. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.4/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
 
 ```sh
 npm ci

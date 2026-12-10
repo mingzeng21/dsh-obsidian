@@ -142,7 +142,7 @@ DSH 会在加载插件时检测以下可执行文件。安装后重新加载插�
 
 ## 开发
 
-插件需要 Node.js ≥ 22.12.0。通过 npm 或源码运行 DSH 时，也要满足所用宿主版本的 Node.js 要求。[DSH 宿主升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)
+插件需要 Node.js ≥ 22.12.0。通过 npm 或源码运行 DSH 时，也要满足所用宿主版本的 Node.js 要求。[DSH 宿主升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.4/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)
 
 ```sh
 npm ci
