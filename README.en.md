@@ -4,7 +4,7 @@ Work with a local Obsidian vault from DeepSeek Harness (DSH). Ask your agent to 
 
 [中文](README.md) | English · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Obsidian](https://obsidian.md)
 
-[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Node: >=22.12.0](https://img.shields.io/badge/Node-%3E%3D22.12.0-339933.svg)](https://nodejs.org) [![DSH: v0.2.3-alpha.4](https://img.shields.io/badge/DSH-v0.2.3--alpha.4-4D6BFE.svg)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.4)
+[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Node: >=22.12.0](https://img.shields.io/badge/Node-%3E%3D22.12.0-339933.svg)](https://nodejs.org) [![DSH: v0.3.0-alpha.1](https://img.shields.io/badge/DSH-v0.3.0--alpha.1-4D6BFE.svg)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-alpha.1)
 
 ## Quick start
 
@@ -142,7 +142,7 @@ Run the install command again to update. Use `dsh plugin --profile web list` to 
 
 ## Development
 
-The plugin requires Node.js ≥ 22.12.0. When running DSH from npm or source, use a Node.js version supported by your DSH host as well. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.4/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
+The plugin requires Node.js ≥ 22.12.0. When running DSH from npm or source, use a Node.js version supported by your DSH host as well. [DSH host upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-alpha.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md)
 
 ```sh
 npm ci
