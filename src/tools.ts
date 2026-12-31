@@ -6,6 +6,19 @@ import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { baseFormats, type VaultAccess } from './access.js'
+import type { JsonValue } from './json-value.js'
+
+/**
+ * Parse a property value supplied as JSON text. Plain strings stay strings;
+ * numbers, booleans, arrays and objects are restored to their JSON types.
+ */
+function parsePropertyValue(value: string): JsonValue {
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (parsed !== null && (typeof parsed === 'string' || typeof parsed === 'number' || typeof parsed === 'boolean' || Array.isArray(parsed) || typeof parsed === 'object')) return parsed as JsonValue
+  } catch {}
+  return value
+}
 
 export function registerTools(ctx: Context, access: VaultAccess, companions: readonly string[] = []): () => void {
   const unregister: Array<() => void> = []
@@ -216,7 +229,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     parameters: {
       path: { type: 'string', required: true, description: 'Path relative to the vault root.' },
       key: { type: 'string', required: true, description: 'Property name.' },
-      value: { type: 'json', required: true, description: 'Property value (string, number, boolean, or list).' },
+      value: { type: 'string', required: true, description: 'Property value. Strings are stored as strings; numbers, booleans, and lists can be passed as JSON text (e.g. 5, true, ["a","b"]).' },
     },
     output: {
       schema: {
@@ -229,7 +242,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
       },
       render: (_args: any, value: any) => [{ type: 'text', text: typeof value.raw === 'string' ? value.raw : JSON.stringify(value.raw) }],
     },
-    execute: (args) => access.setProperty(args.path, args.key, args.value),
+    execute: (args) => access.setProperty(args.path, args.key, parsePropertyValue(args.value)),
   })))
 
   unregister.push(registerTool(ctx, defineTool({
@@ -314,7 +327,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     parameters: {
       path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
       id: { type: 'string', required: true, description: 'Existing node or edge ID.' },
-      changes: { type: 'json', required: true, description: 'Object of fields, e.g. {"text":"Final review"}, {"x":240}, or {"toNode":"other-id","label":"Next"}. ID and type are fixed.' },
+      changes: { type: 'object', additionalProperties: true, required: true, description: 'Object of fields, e.g. {"text":"Final review"}, {"x":240}, or {"toNode":"other-id","label":"Next"}. ID and type are fixed.' },
     },
     output: {
       schema: { type: 'object', additionalProperties: false, properties: {
@@ -332,7 +345,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
         : 'Connect two existing Canvas nodes by their IDs. Omit the edge id to generate one.',
       parameters: {
         path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
-        item: { type: 'json', required: true, description: kind === 'node'
+        item: { type: 'object', additionalProperties: true, required: true, description: kind === 'node'
           ? 'Node object, e.g. {"type":"text","x":0,"y":0,"width":200,"height":80,"text":"Review"}.'
           : 'Edge object with fromNode and toNode IDs and optional ends, sides, color and label.' },
       },

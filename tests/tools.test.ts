@@ -40,6 +40,30 @@ describe('registerTools', () => {
     ])
   })
 
+  it('exposes concrete JSON Schema types for arbitrary-JSON parameters', () => {
+    const { ctx, registered } = fakeCtx()
+    registerTools(ctx, fakeAccess)
+    const parameters = (name: string) => registered.find((d) => d.name === name).parameters
+    expect(parameters('obsidian_set_property').properties.value.type).toBe('string')
+    for (const name of ['obsidian_canvas_add_node', 'obsidian_canvas_add_edge']) {
+      expect(parameters(name).properties.item.type).toBe('object')
+      expect(parameters(name).properties.item.additionalProperties).toBe(true)
+    }
+    expect(parameters('obsidian_canvas_edit').properties.changes.type).toBe('object')
+    expect(parameters('obsidian_canvas_edit').properties.changes.additionalProperties).toBe(true)
+  })
+
+  it('parses JSON text for obsidian_set_property values', async () => {
+    const setProperty = vi.fn(async () => ({ path: 'a.md', data: {}, raw: '' }))
+    const access = { ...fakeAccess, setProperty } as unknown as VaultAccess
+    const { ctx, registered } = fakeCtx()
+    registerTools(ctx, access)
+    const tool = registered.find((d) => d.name === 'obsidian_set_property')
+    for (const value of ['5', 'true', '["a","b"]', '{"a":1}', 'hello'])
+      await tool.execute({ path: 'a.md', key: 'k', value })
+    expect(setProperty.mock.calls.map((call) => call[2])).toEqual([5, true, ['a', 'b'], { a: 1 }, 'hello'])
+  })
+
   it('obsidian_read delegates to access.read and returns the canonical value', async () => {
     const { ctx, registered } = fakeCtx()
     registerTools(ctx, fakeAccess)
