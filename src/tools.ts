@@ -6,6 +6,59 @@ import { workflows, type Workflow } from './cli-workflows.js'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { baseFormats, type VaultAccess } from './access.js'
+import type { JsonValue } from './json-value.js'
+
+type PropertyValueType = 'string' | 'number' | 'boolean' | 'array' | 'object' | 'null'
+
+function validatePropertyNumbers(value: unknown): void {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error('value must contain only finite JSON numbers')
+    // The host rejects negative zero when it snapshots tool results.
+    if (Object.is(value, -0)) throw new Error('value must not contain negative zero')
+    if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+      throw new Error('value contains an unsafe integer. Pass large identifiers as strings.')
+    }
+  } else if (value !== null && typeof value === 'object') {
+    for (const item of Object.values(value)) validatePropertyNumbers(item)
+  }
+}
+
+/**
+ * Convert the property value text according to the declared JSON type. The
+ * default is `string`: text is stored verbatim and never coerced. Other types
+ * parse the text as JSON and are validated before any write.
+ */
+function parsePropertyValue(value: string, valueType: PropertyValueType = 'string'): JsonValue {
+  if (valueType === 'string') return value
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(value)
+  } catch {
+    throw new Error(`value is not valid JSON for valueType "${valueType}"`)
+  }
+  validatePropertyNumbers(parsed)
+  if (valueType === 'number') {
+    if (typeof parsed !== 'number') throw new Error('value must be a JSON number for valueType "number"')
+    return parsed
+  }
+  if (valueType === 'boolean') {
+    if (typeof parsed !== 'boolean') throw new Error('value must be true or false for valueType "boolean"')
+    return parsed
+  }
+  if (valueType === 'array') {
+    if (!Array.isArray(parsed)) throw new Error('value must be a JSON array for valueType "array"')
+    return parsed as JsonValue
+  }
+  if (valueType === 'object') {
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('value must be a JSON object for valueType "object"')
+    return parsed as JsonValue
+  }
+  if (valueType === 'null') {
+    if (parsed !== null) throw new Error('value must be null for valueType "null"')
+    return null
+  }
+  throw new Error(`unsupported valueType "${valueType}"`)
+}
 
 export function registerTools(ctx: Context, access: VaultAccess, companions: readonly string[] = []): () => void {
   const unregister: Array<() => void> = []
@@ -216,7 +269,8 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     parameters: {
       path: { type: 'string', required: true, description: 'Path relative to the vault root.' },
       key: { type: 'string', required: true, description: 'Property name.' },
-      value: { type: 'json', required: true, description: 'Property value (string, number, boolean, or list).' },
+      value: { type: 'string', required: true, description: 'Always pass text. Versions like "1.10" and long IDs stay strings by default.' },
+      valueType: { type: 'string', enum: ['string', 'number', 'boolean', 'array', 'object', 'null'] as const, description: 'Defaults to string. For other types, pass JSON text matching the type, e.g. {"value":"5","valueType":"number"} or {"value":"null","valueType":"null"}.' },
     },
     output: {
       schema: {
@@ -229,7 +283,10 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
       },
       render: (_args: any, value: any) => [{ type: 'text', text: typeof value.raw === 'string' ? value.raw : JSON.stringify(value.raw) }],
     },
-    execute: (args) => access.setProperty(args.path, args.key, args.value),
+    execute: (args) => {
+      const value = parsePropertyValue(args.value, args.valueType)
+      return access.setProperty(args.path, args.key, value)
+    },
   })))
 
   unregister.push(registerTool(ctx, defineTool({
@@ -314,7 +371,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     parameters: {
       path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
       id: { type: 'string', required: true, description: 'Existing node or edge ID.' },
-      changes: { type: 'json', required: true, description: 'Object of fields, e.g. {"text":"Final review"}, {"x":240}, or {"toNode":"other-id","label":"Next"}. ID and type are fixed.' },
+      changes: { type: 'object', additionalProperties: true, required: true, description: 'Object of fields, e.g. {"text":"Final review"}, {"x":240}, or {"toNode":"other-id","label":"Next"}. ID and type are fixed.' },
     },
     output: {
       schema: { type: 'object', additionalProperties: false, properties: {
@@ -332,7 +389,7 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
         : 'Connect two existing Canvas nodes by their IDs. Omit the edge id to generate one.',
       parameters: {
         path: { type: 'string', required: true, description: 'Vault-relative .canvas path.' },
-        item: { type: 'json', required: true, description: kind === 'node'
+        item: { type: 'object', additionalProperties: true, required: true, description: kind === 'node'
           ? 'Node object, e.g. {"type":"text","x":0,"y":0,"width":200,"height":80,"text":"Review"}.'
           : 'Edge object with fromNode and toNode IDs and optional ends, sides, color and label.' },
       },

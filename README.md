@@ -57,6 +57,18 @@ Windows 的 `vaultPath` 支持本地路径和 UNC 路径。库内文件可用正
 | 移动和删除 | `obsidian_move`、`obsidian_delete` | 本地重命名会更新能唯一解析的双链，跳过代码示例。删除会返回文件在库内 `.trash/` 的实际位置。 |
 | 编辑 Canvas | `obsidian_canvas_add_node`、`obsidian_canvas_add_edge`、`obsidian_canvas_edit` | 添加节点、按节点 ID 连线或修改已有元素。新增时可以自定 ID，也可使用返回的 ID。 |
 
+#### 迁移 `obsidian_set_property` 调用
+
+`value` 现在必须是字符串。省略 `valueType` 时，工具按原文保存，适合版本号和长数字 ID。旧调用若直接传入非字符串值，请将其转成 JSON 文本，并将 `valueType` 设为对应的 `number`、`boolean`、`array`、`object` 或 `null`。
+
+| 写入结果 | 调用参数 |
+| --- | --- |
+| 字符串 `"1.10"` | `{"path":"note.md","key":"version","value":"1.10"}` |
+| 数字 `5` | `{"path":"note.md","key":"score","value":"5","valueType":"number"}` |
+| YAML 空值 `null` | `{"path":"note.md","key":"due","value":"null","valueType":"null"}` |
+
+解析 JSON 时，工具会在写入前拒绝非有限数、负零和超出 JavaScript 安全整数范围的整数，包括嵌套在数组和对象中的这些数值。
+
 ### Obsidian 桌面 CLI
 
 桌面工具使用 Obsidian 的活动文件、链接索引和视图设置。例如，`obsidian_base_query` 默认返回 JSON 行，保留视图的排序和公式值；`obsidian_cli_delete` 显式传入 `permanent:true` 会永久删除文件。
