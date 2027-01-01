@@ -57,6 +57,18 @@ On Windows, `vaultPath` accepts local and UNC paths. Vault-relative file paths a
 | Move and delete | `obsidian_move`, `obsidian_delete` | Local renames update unambiguous wikilinks and skip code examples. Deletion returns the file’s actual location in the vault’s `.trash/`. |
 | Edit a Canvas | `obsidian_canvas_add_node`, `obsidian_canvas_add_edge`, `obsidian_canvas_edit` | Add nodes, connect node IDs, or edit an existing element. Supply an ID when adding an element or use the generated ID from the result. |
 
+#### Migrating `obsidian_set_property` calls
+
+`value` now requires a string. Omit `valueType` to preserve text such as version numbers and long numeric IDs. If your code previously passed a non-string value directly, encode it as JSON text and set `valueType` to the matching type (`number`, `boolean`, `array`, `object`, or `null`).
+
+| Stored value | Arguments |
+| --- | --- |
+| String `"1.10"` | `{"path":"note.md","key":"version","value":"1.10"}` |
+| Number `5` | `{"path":"note.md","key":"score","value":"5","valueType":"number"}` |
+| YAML null | `{"path":"note.md","key":"due","value":"null","valueType":"null"}` |
+
+When parsing JSON, the tool rejects non-finite numbers, negative zero, and integers outside JavaScript’s safe integer range before writing. This also applies to numbers nested in arrays and objects.
+
 ### Obsidian desktop CLI
 
 Desktop tools use Obsidian’s active file, link index and view settings. For example, `obsidian_base_query` returns JSON rows in view order with computed formula values by default. Passing `permanent:true` to `obsidian_cli_delete` permanently deletes the file.

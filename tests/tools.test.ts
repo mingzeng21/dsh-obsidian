@@ -58,16 +58,20 @@ describe('registerTools', () => {
     const vault = await mkdtemp(path.join(os.tmpdir(), 'vault-set-property-'))
     try {
       const { ctx, registered } = fakeCtx()
-      registerTools(ctx, new FsAccess(vault, []))
+      const access = new FsAccess(vault, [])
+      registerTools(ctx, access)
       const tool = registered.find((d) => d.name === 'obsidian_set_property')
       const file = path.join(vault, 'note.md')
-      const access = new FsAccess(vault, [])
       await writeFile(file, '---\ntitle: initial\n---\nbody\n')
-      const readValue = async () => (await access.frontmatter('note.md')).data?.value
+      const readValue = async () => {
+        const { data } = await access.frontmatter('note.md')
+        if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error('Expected a YAML mapping')
+        return data.value
+      }
       const call = (value: string, valueType?: string) => tool.execute({ path: 'note.md', key: 'value', value, ...(valueType ? { valueType } : {}) })
 
       // The default type is string: JSON-looking text must stay a string.
-      for (const value of ['5', 'true', '[1,2]', '{"a":1}', 'hello']) {
+      for (const value of ['5', '1.10', '9007199254740993', '-0', 'true', '[1,2]', '{"a":1}', 'hello']) {
         await call(value)
         expect(await readValue()).toBe(value)
         expect(typeof await readValue()).toBe('string')
@@ -79,6 +83,10 @@ describe('registerTools', () => {
       await call('5', 'number')
       expect(await readValue()).toBe(5)
       expect(typeof await readValue()).toBe('number')
+      await call('9007199254740991', 'number')
+      expect(await readValue()).toBe(Number.MAX_SAFE_INTEGER)
+      await call('[-9007199254740991,0,1.25,"9007199254740993"]', 'array')
+      expect(await readValue()).toEqual([Number.MIN_SAFE_INTEGER, 0, 1.25, '9007199254740993'])
       await call('true', 'boolean')
       expect(await readValue()).toBe(true)
       expect(typeof await readValue()).toBe('boolean')
@@ -117,6 +125,29 @@ describe('registerTools', () => {
         await expect(tool.execute(args)).rejects.toThrow()
         expect(await readFile(file)).toEqual(before)
       }
+    } finally {
+      await rm(vault, { recursive: true, force: true })
+    }
+  })
+
+  it.each([
+    ['number', '9007199254740993', /unsafe integer/],
+    ['array', '[-9007199254740992]', /unsafe integer/],
+    ['object', '{"items":[{"id":9007199254740993}]}', /unsafe integer/],
+    ['number', '-0', /negative zero/],
+    ['array', '[0,-0]', /negative zero/],
+    ['object', '{"scores":[-0.0]}', /negative zero/],
+  ])('obsidian_set_property rejects %s input %s without changing the note', async (valueType, value, error) => {
+    const vault = await mkdtemp(path.join(os.tmpdir(), 'vault-set-property-'))
+    try {
+      const { ctx, registered } = fakeCtx()
+      registerTools(ctx, new FsAccess(vault, []))
+      const tool = registered.find((d) => d.name === 'obsidian_set_property')
+      const file = path.join(vault, 'note.md')
+      const before = Buffer.from('---\nvalue: original\n---\nbody\n')
+      await writeFile(file, before)
+      await expect(tool.execute({ path: 'note.md', key: 'value', value, valueType })).rejects.toThrow(error)
+      expect(await readFile(file)).toEqual(before)
     } finally {
       await rm(vault, { recursive: true, force: true })
     }

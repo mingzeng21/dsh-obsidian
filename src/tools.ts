@@ -10,11 +10,17 @@ import type { JsonValue } from './json-value.js'
 
 type PropertyValueType = 'string' | 'number' | 'boolean' | 'array' | 'object' | 'null'
 
-function hasOnlyFiniteNumbers(value: unknown): boolean {
-  if (typeof value === 'number') return Number.isFinite(value)
-  if (Array.isArray(value)) return value.every(hasOnlyFiniteNumbers)
-  if (value !== null && typeof value === 'object') return Object.values(value).every(hasOnlyFiniteNumbers)
-  return true
+function validatePropertyNumbers(value: unknown): void {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error('value must contain only finite JSON numbers')
+    // The host rejects negative zero when it snapshots tool results.
+    if (Object.is(value, -0)) throw new Error('value must not contain negative zero')
+    if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+      throw new Error('value contains an unsafe integer. Pass large identifiers as strings.')
+    }
+  } else if (value !== null && typeof value === 'object') {
+    for (const item of Object.values(value)) validatePropertyNumbers(item)
+  }
 }
 
 /**
@@ -30,7 +36,7 @@ function parsePropertyValue(value: string, valueType: PropertyValueType = 'strin
   } catch {
     throw new Error(`value is not valid JSON for valueType "${valueType}"`)
   }
-  if (!hasOnlyFiniteNumbers(parsed)) throw new Error('value must contain only finite JSON numbers')
+  validatePropertyNumbers(parsed)
   if (valueType === 'number') {
     if (typeof parsed !== 'number') throw new Error('value must be a JSON number for valueType "number"')
     return parsed
@@ -263,8 +269,8 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     parameters: {
       path: { type: 'string', required: true, description: 'Path relative to the vault root.' },
       key: { type: 'string', required: true, description: 'Property name.' },
-      value: { type: 'string', required: true, description: 'Property value text. Stored verbatim as a string by default; set valueType to parse it as JSON first.' },
-      valueType: { type: 'string', enum: ['string', 'number', 'boolean', 'array', 'object', 'null'] as const, description: 'JSON type to parse value as. Defaults to string; string keeps the text unchanged.' },
+      value: { type: 'string', required: true, description: 'Always pass text. Versions like "1.10" and long IDs stay strings by default.' },
+      valueType: { type: 'string', enum: ['string', 'number', 'boolean', 'array', 'object', 'null'] as const, description: 'Defaults to string. For other types, pass JSON text matching the type, e.g. {"value":"5","valueType":"number"} or {"value":"null","valueType":"null"}.' },
     },
     output: {
       schema: {
