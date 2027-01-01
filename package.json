@@ -1,6 +1,6 @@
 {
   "name": "dsh-obsidian",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Connect DeepSeek Harness (dsh) to a local Obsidian vault: search, read, write, move, and trash notes.",
   "engines": {
     "node": ">=22.12.0"

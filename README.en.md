@@ -57,15 +57,20 @@ On Windows, `vaultPath` accepts local and UNC paths. Vault-relative file paths a
 | Move and delete | `obsidian_move`, `obsidian_delete` | Local renames update unambiguous wikilinks and skip code examples. Deletion returns the file’s actual location in the vault’s `.trash/`. |
 | Edit a Canvas | `obsidian_canvas_add_node`, `obsidian_canvas_add_edge`, `obsidian_canvas_edit` | Add nodes, connect node IDs, or edit an existing element. Supply an ID when adding an element or use the generated ID from the result. |
 
-#### Migrating `obsidian_set_property` calls
+#### Breaking change and migration guide for 2.0
 
-`value` now requires a string. Omit `valueType` to preserve text such as version numbers and long numeric IDs. If your code previously passed a non-string value directly, encode it as JSON text and set `valueType` to the matching type (`number`, `boolean`, `array`, `object`, or `null`).
+**Check scripts and workflows that call `obsidian_set_property` directly.** Existing notes, plugin settings and calls that pass strings need no changes.
 
-| Stored value | Arguments |
-| --- | --- |
-| String `"1.10"` | `{"path":"note.md","key":"version","value":"1.10"}` |
-| Number `5` | `{"path":"note.md","key":"score","value":"5","valueType":"number"}` |
-| YAML null | `{"path":"note.md","key":"due","value":"null","valueType":"null"}` |
+Starting in 2.0, `value` must be a string. Passing a native number, boolean, array, object or `null` will fail validation. Keep `path` and `key` unchanged, encode the value as JSON text and specify the matching `valueType`. Omit `valueType` to preserve literal text such as version numbers and long numeric IDs.
+
+| Stored value | 1.x argument excerpt | 2.0 argument excerpt |
+| --- | --- | --- |
+| String | `{"value":"1.10"}` | `{"value":"1.10"}` |
+| Number | `{"value":5}` | `{"value":"5","valueType":"number"}` |
+| Boolean | `{"value":true}` | `{"value":"true","valueType":"boolean"}` |
+| Array | `{"value":["a","b"]}` | `{"value":"[\"a\",\"b\"]","valueType":"array"}` |
+| Object | `{"value":{"x":1}}` | `{"value":"{\"x\":1}","valueType":"object"}` |
+| YAML null | `{"value":null}` | `{"value":"null","valueType":"null"}` |
 
 When parsing JSON, the tool rejects non-finite numbers, negative zero, and integers outside JavaScript’s safe integer range before writing. This also applies to numbers nested in arrays and objects.
 

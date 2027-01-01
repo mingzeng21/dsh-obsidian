@@ -57,15 +57,20 @@ Windows 的 `vaultPath` 支持本地路径和 UNC 路径。库内文件可用正
 | 移动和删除 | `obsidian_move`、`obsidian_delete` | 本地重命名会更新能唯一解析的双链，跳过代码示例。删除会返回文件在库内 `.trash/` 的实际位置。 |
 | 编辑 Canvas | `obsidian_canvas_add_node`、`obsidian_canvas_add_edge`、`obsidian_canvas_edit` | 添加节点、按节点 ID 连线或修改已有元素。新增时可以自定 ID，也可使用返回的 ID。 |
 
-#### 迁移 `obsidian_set_property` 调用
+#### 2.0 破坏性变更与迁移指南
 
-`value` 现在必须是字符串。省略 `valueType` 时，工具按原文保存，适合版本号和长数字 ID。旧调用若直接传入非字符串值，请将其转成 JSON 文本，并将 `valueType` 设为对应的 `number`、`boolean`、`array`、`object` 或 `null`。
+**直接调用 `obsidian_set_property` 的脚本和工作流需要检查传参。** 已有笔记和插件配置无需迁移。原来传入字符串的调用可以继续使用。
 
-| 写入结果 | 调用参数 |
-| --- | --- |
-| 字符串 `"1.10"` | `{"path":"note.md","key":"version","value":"1.10"}` |
-| 数字 `5` | `{"path":"note.md","key":"score","value":"5","valueType":"number"}` |
-| YAML 空值 `null` | `{"path":"note.md","key":"due","value":"null","valueType":"null"}` |
+从 2.0 起，`value` 必须是字符串。原来直接传入数字、布尔值、数组、对象或 `null` 的调用会被拒绝。保留 `path` 和 `key`，把原值编码为 JSON 文本，再指定对应的 `valueType`。省略 `valueType` 会原样保存文本，适合版本号和长数字 ID。
+
+| 写入结果 | 1.x 参数片段 | 2.0 参数片段 |
+| --- | --- | --- |
+| 字符串 | `{"value":"1.10"}` | `{"value":"1.10"}` |
+| 数字 | `{"value":5}` | `{"value":"5","valueType":"number"}` |
+| 布尔值 | `{"value":true}` | `{"value":"true","valueType":"boolean"}` |
+| 数组 | `{"value":["a","b"]}` | `{"value":"[\"a\",\"b\"]","valueType":"array"}` |
+| 对象 | `{"value":{"x":1}}` | `{"value":"{\"x\":1}","valueType":"object"}` |
+| YAML 空值 | `{"value":null}` | `{"value":"null","valueType":"null"}` |
 
 解析 JSON 时，工具会在写入前拒绝非有限数、负零和超出 JavaScript 安全整数范围的整数，包括嵌套在数组和对象中的这些数值。
 
