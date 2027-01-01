@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
@@ -45,6 +45,7 @@ describe('registerTools', () => {
     registerTools(ctx, fakeAccess)
     const parameters = (name: string) => registered.find((d) => d.name === name).parameters
     expect(parameters('obsidian_set_property').properties.value.type).toBe('string')
+    expect(parameters('obsidian_set_property').properties.valueType.enum).toEqual(['string', 'number', 'boolean', 'array', 'object', 'null'])
     for (const name of ['obsidian_canvas_add_node', 'obsidian_canvas_add_edge']) {
       expect(parameters(name).properties.item.type).toBe('object')
       expect(parameters(name).properties.item.additionalProperties).toBe(true)
@@ -53,15 +54,72 @@ describe('registerTools', () => {
     expect(parameters('obsidian_canvas_edit').properties.changes.additionalProperties).toBe(true)
   })
 
-  it('parses JSON text for obsidian_set_property values', async () => {
-    const setProperty = vi.fn(async () => ({ path: 'a.md', data: {}, raw: '' }))
-    const access = { ...fakeAccess, setProperty } as unknown as VaultAccess
-    const { ctx, registered } = fakeCtx()
-    registerTools(ctx, access)
-    const tool = registered.find((d) => d.name === 'obsidian_set_property')
-    for (const value of ['5', 'true', '["a","b"]', '{"a":1}', 'hello'])
-      await tool.execute({ path: 'a.md', key: 'k', value })
-    expect(setProperty.mock.calls.map((call) => call[2])).toEqual([5, true, ['a', 'b'], { a: 1 }, 'hello'])
+  it('preserves property value types and leaves the file unchanged for rejected inputs', async () => {
+    const vault = await mkdtemp(path.join(os.tmpdir(), 'vault-set-property-'))
+    try {
+      const { ctx, registered } = fakeCtx()
+      registerTools(ctx, new FsAccess(vault, []))
+      const tool = registered.find((d) => d.name === 'obsidian_set_property')
+      const file = path.join(vault, 'note.md')
+      const access = new FsAccess(vault, [])
+      await writeFile(file, '---\ntitle: initial\n---\nbody\n')
+      const readValue = async () => (await access.frontmatter('note.md')).data?.value
+      const call = (value: string, valueType?: string) => tool.execute({ path: 'note.md', key: 'value', value, ...(valueType ? { valueType } : {}) })
+
+      // The default type is string: JSON-looking text must stay a string.
+      for (const value of ['5', 'true', '[1,2]', '{"a":1}', 'hello']) {
+        await call(value)
+        expect(await readValue()).toBe(value)
+        expect(typeof await readValue()).toBe('string')
+      }
+      await call('5', 'string')
+      expect(await readValue()).toBe('5')
+      expect(typeof await readValue()).toBe('string')
+
+      await call('5', 'number')
+      expect(await readValue()).toBe(5)
+      expect(typeof await readValue()).toBe('number')
+      await call('true', 'boolean')
+      expect(await readValue()).toBe(true)
+      expect(typeof await readValue()).toBe('boolean')
+      await call('[1,2]', 'array')
+      expect(await readValue()).toEqual([1, 2])
+      expect(Array.isArray(await readValue())).toBe(true)
+      await call('{"a":1}', 'object')
+      expect(await readValue()).toEqual({ a: 1 })
+      expect(typeof await readValue()).toBe('object')
+      await call('null', 'null')
+      expect(await readValue()).toBeNull()
+
+      const rejected = [
+        ['not-a-number', 'number'],
+        ['1e999', 'number'],
+        ['not-a-boolean', 'boolean'],
+        ['{}', 'array'],
+        ['[]', 'object'],
+        ['[1e999]', 'array'],
+        ['{"a":1e999}', 'object'],
+        ['not-null', 'null'],
+        ['bad json', 'object'],
+      ]
+      for (const [value, valueType] of rejected) {
+        const before = await readFile(file)
+        await expect(call(value, valueType)).rejects.toThrow()
+        expect(await readFile(file)).toEqual(before)
+      }
+
+      // Inputs rejected by the host's argument schema must not touch the file.
+      for (const args of [
+        { path: 'note.md', key: 'value', value: 5 },
+        { path: 'note.md', key: 'value', value: '5', valueType: 'bogus' },
+      ]) {
+        const before = await readFile(file)
+        await expect(tool.execute(args)).rejects.toThrow()
+        expect(await readFile(file)).toEqual(before)
+      }
+    } finally {
+      await rm(vault, { recursive: true, force: true })
+    }
   })
 
   it('obsidian_read delegates to access.read and returns the canonical value', async () => {

@@ -8,16 +8,50 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { baseFormats, type VaultAccess } from './access.js'
 import type { JsonValue } from './json-value.js'
 
+type PropertyValueType = 'string' | 'number' | 'boolean' | 'array' | 'object' | 'null'
+
+function hasOnlyFiniteNumbers(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (Array.isArray(value)) return value.every(hasOnlyFiniteNumbers)
+  if (value !== null && typeof value === 'object') return Object.values(value).every(hasOnlyFiniteNumbers)
+  return true
+}
+
 /**
- * Parse a property value supplied as JSON text. Plain strings stay strings;
- * numbers, booleans, arrays and objects are restored to their JSON types.
+ * Convert the property value text according to the declared JSON type. The
+ * default is `string`: text is stored verbatim and never coerced. Other types
+ * parse the text as JSON and are validated before any write.
  */
-function parsePropertyValue(value: string): JsonValue {
+function parsePropertyValue(value: string, valueType: PropertyValueType = 'string'): JsonValue {
+  if (valueType === 'string') return value
+  let parsed: unknown
   try {
-    const parsed: unknown = JSON.parse(value)
-    if (parsed !== null && (typeof parsed === 'string' || typeof parsed === 'number' || typeof parsed === 'boolean' || Array.isArray(parsed) || typeof parsed === 'object')) return parsed as JsonValue
-  } catch {}
-  return value
+    parsed = JSON.parse(value)
+  } catch {
+    throw new Error(`value is not valid JSON for valueType "${valueType}"`)
+  }
+  if (!hasOnlyFiniteNumbers(parsed)) throw new Error('value must contain only finite JSON numbers')
+  if (valueType === 'number') {
+    if (typeof parsed !== 'number') throw new Error('value must be a JSON number for valueType "number"')
+    return parsed
+  }
+  if (valueType === 'boolean') {
+    if (typeof parsed !== 'boolean') throw new Error('value must be true or false for valueType "boolean"')
+    return parsed
+  }
+  if (valueType === 'array') {
+    if (!Array.isArray(parsed)) throw new Error('value must be a JSON array for valueType "array"')
+    return parsed as JsonValue
+  }
+  if (valueType === 'object') {
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('value must be a JSON object for valueType "object"')
+    return parsed as JsonValue
+  }
+  if (valueType === 'null') {
+    if (parsed !== null) throw new Error('value must be null for valueType "null"')
+    return null
+  }
+  throw new Error(`unsupported valueType "${valueType}"`)
 }
 
 export function registerTools(ctx: Context, access: VaultAccess, companions: readonly string[] = []): () => void {
@@ -229,7 +263,8 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
     parameters: {
       path: { type: 'string', required: true, description: 'Path relative to the vault root.' },
       key: { type: 'string', required: true, description: 'Property name.' },
-      value: { type: 'string', required: true, description: 'Property value. Strings are stored as strings; numbers, booleans, and lists can be passed as JSON text (e.g. 5, true, ["a","b"]).' },
+      value: { type: 'string', required: true, description: 'Property value text. Stored verbatim as a string by default; set valueType to parse it as JSON first.' },
+      valueType: { type: 'string', enum: ['string', 'number', 'boolean', 'array', 'object', 'null'] as const, description: 'JSON type to parse value as. Defaults to string; string keeps the text unchanged.' },
     },
     output: {
       schema: {
@@ -242,7 +277,10 @@ export function registerTools(ctx: Context, access: VaultAccess, companions: rea
       },
       render: (_args: any, value: any) => [{ type: 'text', text: typeof value.raw === 'string' ? value.raw : JSON.stringify(value.raw) }],
     },
-    execute: (args) => access.setProperty(args.path, args.key, parsePropertyValue(args.value)),
+    execute: (args) => {
+      const value = parsePropertyValue(args.value, args.valueType)
+      return access.setProperty(args.path, args.key, value)
+    },
   })))
 
   unregister.push(registerTool(ctx, defineTool({
